@@ -257,7 +257,7 @@ def create_starting_prices(model: DeviceModel, only: set | None = None) -> int:
 class DeviceModelAdmin(RoleAdminMixin, admin.ModelAdmin):
     form = PriceLevelForm
     list_display = ["__str__", "category", "brand", "release_year", "popular", "active", "n_prices", "edit_prices", "page"]
-    list_filter = ["category", "brand", "active", "popular", "console_type"]
+    list_filter = ["category", "brand", "active", "popular", "offer_premium", "offer_original", "console_type"]
     list_editable = ["popular", "active"]
     search_fields = ["name", "brand__name", "slug"]
     autocomplete_fields = ["brand"]
@@ -267,6 +267,7 @@ class DeviceModelAdmin(RoleAdminMixin, admin.ModelAdmin):
         (None, {"fields": ["category", "brand", "name", "release_year", "photo"]}),
         ("Preise", {"fields": ["price_level", "price_factor"]}),
         ("Was das Gerät hat und welche Reparaturen es bekommt", {"fields": [("has_face_id", "has_touch_id", "has_headphone_jack"),
+                                                                             ("offer_premium", "offer_original"),
                                                                              "console_type", "repairs"]}),
         ("Anzeige", {"fields": ["popular", "active", "sort_order", "slug", "merged_into"]}),
     ]

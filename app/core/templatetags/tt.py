@@ -53,16 +53,24 @@ SIZES = {
 FILM_MEDIA = "(min-width:901px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)"
 
 
+VARIANTS = ("xs", "s", "m", "l")  # content.models.SIZES, smallest first
+
+
 def _srcset(img: dict, fmt: str) -> str:
-    s, l = img["s"], img.get("l") or img["s"]
-    if fmt not in s:
-        return ""
-    return f"{s[fmt]} {s['w']}w, {l[fmt]} {l['w']}w" if l is not s else f"{s[fmt]} {s['w']}w"
+    """Every stored size in this format, once per width (a small original gives the same width twice)."""
+    seen, out = set(), []
+    for k in VARIANTS:
+        v = img.get(k)
+        if v and fmt in v and v["w"] not in seen:
+            seen.add(v["w"])
+            out.append(f"{v[fmt]} {v['w']}w")
+    return ", ".join(out)
 
 
 def picture_html(img: dict | None, sizes: str = "default", eager: bool = False, high: bool = False, alt: str = "", cls: str = "",
                  art: dict | None = None, art_media: str = "") -> str:
-    """<picture> with AVIF, WebP and JPEG sources in a phone (760 px) and a desktop size, like the prototype's srcset.
+    """<picture> with AVIF, WebP and JPEG sources in every stored size (400 to 1600 px), so the browser picks the smallest
+    that is sharp enough.
     `art` is another image shown instead where `art_media` matches (art direction)."""
     if not img or "s" not in img:
         return ""

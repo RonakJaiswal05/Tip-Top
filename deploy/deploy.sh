@@ -51,6 +51,11 @@ if [ "$FIRST" = 1 ]; then
   as_app ".venv/bin/python manage.py seed_redirects"
 fi
 as_app ".venv/bin/python manage.py setup_roles"
+# texts that are new in this version (texts edited in the admin stay as they are)
+as_app ".venv/bin/python manage.py seed_texts"
+as_app ".venv/bin/python manage.py make_variants"   # new image sizes (400 / 1100 px since 6 Dec 2026)
+# data migrations don't send the signals that refresh cached catalogue data
+as_app ".venv/bin/python manage.py bump_cache"
 
 echo "==> restart"
 systemctl restart "tiptop-web@${ENVNAME}"

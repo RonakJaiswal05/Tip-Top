@@ -72,8 +72,11 @@ const IMG = D.img || {};
 const CAT_IMG = { phone:"cat-phone", tablet:"cat-tablet", laptop:"cat-laptop", console:"cat-console" };
 // Repair photos per device type (client, 17 and 25 Nov 2026): the iPhone set only for Apple phones, the Android set for
 // every other phone, own sets for tablets, laptops and consoles. Without a photo the card is a tile in the device colour.
+// A brand's own set ("google-display" in the media library, client 6 Dec 2026) comes first for its phones.
 function repImg(cat, k, brand) {
-  const g = CAT && CAT.rimg ? CAT.rimg[cat === "phone" && brand === "Apple" ? "phone_apple" : cat] : null;
+  const R = CAT && CAT.rimg ? CAT.rimg : {};
+  const own = cat === "phone" && R["brand:" + brand];
+  const g = own && own[k] ? own : R[cat === "phone" && brand === "Apple" ? "phone_apple" : cat];
   const id = g && g[k];
   return id && IMG[id] ? id : null;
 }
@@ -86,6 +89,7 @@ function imgSizes(f) {
   if (f.closest(".cmp")) return "(max-width:1400px) 96vw, 1400px";
   if (f.closest(".mini")) return "44px";
   if (f.closest(".rc")) return "160px";
+  if (f.closest(".bld-side")) return "(max-height:880px) 100vh, 880px"; // fills the panel's full height (cover)
   return "(max-width:700px) 92vw, 640px";
 }
 function hydrate(root = document) {
@@ -94,12 +98,13 @@ function hydrate(root = document) {
     const m = IMG[f.dataset.img];
     if (!m || !m.s) return;
     const l = m.l || m.s, sizes = imgSizes(f);
-    const set = x => m.s[x] ? (l === m.s ? `${m.s[x]} ${m.s.w}w` : `${m.s[x]} ${m.s.w}w, ${l[x]} ${l.w}w`) : "";
+    const set = x => { const seen = new Set(); return ["xs", "s", "m", "l"].map(k => m[k]).filter(v => v && v[x] && !seen.has(v.w) && seen.add(v.w)).map(v => `${v[x]} ${v.w}w`).join(", "); };
     const pic = document.createElement("picture");
     for (const x of ["avif", "webp"]) if (m.s[x]) { const so = document.createElement("source"); so.type = "image/" + x; so.srcset = set(x); so.sizes = sizes; pic.appendChild(so); }
     const im = document.createElement("img");
     im.alt = ""; im.decoding = "async";
-    const eager = f.closest(".hero") || f.closest(".bld");
+    // the calculator's side photo is hidden on phones: lazy, so it is never downloaded there
+    const eager = f.closest(".hero") || (f.closest(".bld") && !f.closest(".bld-side"));
     if (eager) im.fetchPriority = f.closest(".hero-frame") ? "high" : "auto"; else im.loading = "lazy";
     im.onload = () => f.classList.add("loaded");
     im.onerror = () => pic.remove();
@@ -161,7 +166,12 @@ function servicesFor(m) {
   for (const k of m.add) if (!out.includes(k) && CAT.rep[k]) out.push(k);
   return out;
 }
+// Parts offered for a repair with two prices (Premium / Original). A device can offer only one (admin, 6 Dec 2026):
+// then m.tr is "p" or "o" and every price, label and message uses that part.
+const tiersOf = (m, key) => !(CAT.rep[key] && CAT.rep[key].tiers) ? [] : m && !m.custom && m.tr ? [m.tr] : ["p", "o"];
+const tierOf = (m, key, tier) => { const ts = tiersOf(m, key); return ts.length ? (ts.includes(tier) ? tier : ts[0]) : undefined; };
 function price(m, key, tier) {
+  tier = tierOf(m, key, tier) || tier;
   const pick = v => v == null ? null : typeof v === "object" ? (v[tier === "o" ? "o" : "p"] == null ? null : v[tier === "o" ? "o" : "p"]) : v;
   if (!m.custom) { const v = (CAT.prices[m.id] || {})[key]; if (v != null) return pick(v); }
   const r = CAT.rep[key];
@@ -173,7 +183,7 @@ function isFrom(m, key) {
   const r = CAT.rep[key]; return !!(r && r.from);
 }
 function priceLabel(m, key) {
-  if (CAT.rep[key] && CAT.rep[key].tiers) {
+  if (tiersOf(m, key).length > 1) {
     const p = price(m, key, "p"), o = price(m, key, "o");
     if (p == null && o == null) return t("on_request");
     return t("from") + " " + fmt(Math.min(p == null ? Infinity : p, o == null ? Infinity : o));
@@ -331,7 +341,7 @@ function fine(k) {
 function devTiles(attr) {
   return CATS.map(c => `<button type="button" class="dev" ${attr}="${c}" style="--cc:var(--c-${c})"><span class="tile">${ph(CAT_IMG[c], "notag")}</span><b>${esc(t("cat_" + c))}${ic("right", 2.4)}</b><small>${esc(t("cat_" + c + "_s"))}</small></button>`).join("");
 }
-const repData = (m, sel) => sel.map(s => { const v = price(m, s.key, s.tier); return { key:s.key, tier:s.tier || "", name:svName(s.key, m.cat), price:v, from:isFrom(m, s.key) }; });
+const repData = (m, sel) => sel.map(s => { const v = price(m, s.key, s.tier); return { key:s.key, tier:tierOf(m, s.key, s.tier) || "", name:svName(s.key, m.cat), price:v, from:isFrom(m, s.key) }; });
 
 /* ===== Repair builder (price calculator) ===== */
 const B = { step:1, cat:null, model:null, brand:"all", q:"", sel:[], pending:[], showAll:false, other:false, act:null, name:"", phone:"", done:null, hoverKey:null, lastFocus:null };
@@ -413,7 +423,8 @@ function vModel() {
     <p class="tip">${esc(t("tip_" + B.cat))}</p>`;
 }
 function vRepair() {
-  const m = B.model, all = servicesFor(m), top = topOf(m.cat).filter(k => all.includes(k)).slice(0, 6);
+  // big cards in the model's own order (display, battery, charging port, diagnosis first since 6 Dec 2026)
+  const m = B.model, all = servicesFor(m), big = topOf(m.cat), top = all.filter(k => big.includes(k)).slice(0, 6);
   const rest = all.filter(k => !top.includes(k));
   const on = k => B.sel.some(s => s.key === k);
   const card = k => { const im = repImg(m.cat, k, m.brand);
@@ -424,9 +435,9 @@ function vRepair() {
   const dg = price(m, "diagnosis");
   return `<h2 class="bt">${esc(t("r_title"))}</h2><p class="bs">${esc(fullName(m))} · ${esc(t("r_multi"))}</p>
     <div class="rgrid" style="--tc:var(--t-${m.cat});--cc:var(--c-${m.cat})">${top.map(card).join("")}</div>${restHtml}
-    ${CAT.rep.diagnosis ? `<button type="button" class="unsure" data-b="rep" data-v="diagnosis" data-hk="diagnosis" aria-pressed="${on("diagnosis")}"><span><b>${esc(t("unsure_t"))}</b><small>${esc(t("unsure_s", { p:dg == null ? t("on_request") : fmt(dg) }))}</small></span>${ic("diagnosis")}</button>` : ""}`;
+    ${CAT.rep.diagnosis && !all.includes("diagnosis") && !(m.no || []).includes("diagnosis") ? `<button type="button" class="unsure" data-b="rep" data-v="diagnosis" data-hk="diagnosis" aria-pressed="${on("diagnosis")}"><span><b>${esc(t("unsure_t"))}</b><small>${esc(t("unsure_s", { p:dg == null ? t("on_request") : fmt(dg) }))}</small></span>${ic("diagnosis")}</button>` : ""}`;
 }
-const tierName = s => CAT.rep[s.key] && CAT.rep[s.key].tiers ? " (" + t(s.tier === "o" ? "tier_o" : "tier_p") + ")" : "";
+const tierName = (s, m = B.model) => { const tr = tierOf(m, s.key, s.tier); return tr ? " (" + t(tr === "o" ? "tier_o" : "tier_p") + ")" : ""; };
 function bRepText() { return B.sel.map(s => svName(s.key, B.cat) + tierName(s)).join(", "); }
 function waMsg(m) {
   const tt = totalOf(m, B.sel);
@@ -434,8 +445,9 @@ function waMsg(m) {
 }
 function vPrice() {
   const m = B.model, tt = totalOf(m, B.sel), disp = B.sel.find(s => CAT.rep[s.key] && CAT.rep[s.key].tiers);
-  const lines = B.sel.map((s, i) => { const v = price(m, s.key, s.tier); return `<div class="line"><span class="n">${esc(svName(s.key, m.cat))}${tierName(s) ? ` <span style="color:var(--muted);font-weight:500">(${esc(t(s.tier === "o" ? "tier_o" : "tier_p"))})</span>` : ""}</span><span class="p">${esc(v == null ? t("on_request") : (isFrom(m, s.key) ? t("from") + " " : "") + fmt(v))}</span><button type="button" class="rm" data-b="rm" data-i="${i}" aria-label="${esc(t("remove"))}">${ic("x", 2)}</button></div>`; }).join("");
-  const tier = disp ? `<div class="tierbox"><div class="seg" role="group"><button type="button" data-b="tier" data-v="p" aria-pressed="${disp.tier !== "o"}">${esc(t("tier_p"))}</button><button type="button" data-b="tier" data-v="o" aria-pressed="${disp.tier === "o"}">${esc(t("tier_o"))}</button></div><p>${esc(t(disp.tier === "o" ? "tier_o_s" : "tier_p_s"))}</p></div>` : "";
+  const lines = B.sel.map((s, i) => { const v = price(m, s.key, s.tier); return `<div class="line"><span class="n">${esc(svName(s.key, m.cat))}${tierName(s) ? ` <span style="color:var(--muted);font-weight:500">(${esc(t(tierOf(m, s.key, s.tier) === "o" ? "tier_o" : "tier_p"))})</span>` : ""}</span><span class="p">${esc(v == null ? t("on_request") : (isFrom(m, s.key) ? t("from") + " " : "") + fmt(v))}</span><button type="button" class="rm" data-b="rm" data-i="${i}" aria-label="${esc(t("remove"))}">${ic("x", 2)}</button></div>`; }).join("");
+  const one = disp && tiersOf(m, disp.key).length === 1 ? tierOf(m, disp.key, disp.tier) : "";
+  const tier = one ? `<div class="tierbox"><p><b>${esc(t(one === "o" ? "tier_o" : "tier_p"))}:</b> ${esc(t(one === "o" ? "tier_o_s" : "tier_p_s"))}</p></div>` : disp ? `<div class="tierbox"><div class="seg" role="group"><button type="button" data-b="tier" data-v="p" aria-pressed="${disp.tier !== "o"}">${esc(t("tier_p"))}</button><button type="button" data-b="tier" data-v="o" aria-pressed="${disp.tier === "o"}">${esc(t("tier_o"))}</button></div><p>${esc(t(disp.tier === "o" ? "tier_o_s" : "tier_p_s"))}</p></div>` : "";
   const cb = B.act === "cb" ? `<form class="sub" id="cbForm" novalidate><div class="two"><div><label class="lab-l" for="cbName">${esc(t("name_l"))}</label><input class="inp" id="cbName" autocomplete="name" value="${esc(B.name)}"></div><div><label class="lab-l" for="cbPhone">${esc(t("phone_l"))}</label><input class="inp" id="cbPhone" type="tel" autocomplete="tel" value="${esc(B.phone)}"></div></div><div class="hp" aria-hidden="true"><label for="cbWeb">Website</label><input id="cbWeb" name="website" tabindex="-1" autocomplete="off"></div><p class="err" id="cbErr" role="alert"></p><p class="fine">${fine("fine_cb")}</p><button type="submit" class="btn" style="justify-self:start">${esc(t("cb_send"))}</button></form>` : "";
   const wi = B.act === "wi" ? `<div class="sub">${(D.shops || []).map(sh => `<div class="mshop"><div><b>${esc(sh.area)}</b><small>${esc(sh.street)}, ${esc(openStatus(sh.key).text)}</small></div><a class="lk" href="${esc(sh.maps)}" target="_blank" rel="noopener">${esc(t("directions"))}</a></div>`).join("")}</div>` : "";
   const page = !m.custom && URLS.models ? `<p style="margin-top:10px"><a class="lk" href="${URLS.models}${m.slug}/">${esc(t("all_models"))}: ${esc(fullName(m))}</a></p>` : "";
@@ -1061,10 +1073,16 @@ if (D.ads && D.ads.gads) CC_LOADERS.marketing.push(() => {
   window.gtag("js", new Date()); window.gtag("config", D.ads.gads);
   const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(D.ads.gads); document.head.appendChild(s);
 });
+// Google AdSense (Settings, off by default): auto ads, only after "Marketing" consent (6 Dec 2026)
+if (D.ads && D.ads.adsense) CC_LOADERS.marketing.push(() => {
+  const s = document.createElement("script"); s.async = true; s.crossOrigin = "anonymous";
+  s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(D.ads.adsense);
+  document.head.appendChild(s);
+});
 const ccLoaded = {};
 const ccId = () => { try { return crypto.randomUUID().slice(0, 8); } catch (e) { return Math.random().toString(36).slice(2, 10); } };
 function ccClear(k) {
-  const re = k === "stats" ? /^_pk_/ : /^(_gcl_|_fbp|_ga)/;
+  const re = k === "stats" ? /^_pk_/ : /^(_gcl_|_fbp|_ga|__gads|__gpi|__eoi)/;
   const host = location.hostname.replace(/^www\./, "");
   document.cookie.split(";").map(c => c.split("=")[0].trim()).filter(n => re.test(n)).forEach(n => {
     document.cookie = n + "=; Max-Age=0; path=/";

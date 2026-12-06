@@ -18,6 +18,7 @@ PAGES = {
     "withdraw": {"de": "vertrag-widerrufen", "en": "withdraw-contract"},
     "cookies": {"de": "cookies", "en": "cookies"},
     "barrierefreiheit": {"de": "barrierefreiheit", "en": "accessibility"},
+    "status": {"de": "status", "en": "status"},  # repair status by ticket number (6 Dec 2026), not in the sitemap
 }
 LEGAL_KEYS = ["impressum", "datenschutz", "agb", "widerruf", "cookies", "barrierefreiheit"]
 

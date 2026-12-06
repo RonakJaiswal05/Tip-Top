@@ -1,0 +1,47 @@
+{% load static tt %}<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ t.number }} · {% if lang == "en" %}Repair receipt{% else %}Abholschein{% endif %}</title>
+<style>
+  @font-face{font-family:Archivo;src:url("{% static 'site/fonts/archivo-latin.woff2' %}") format("woff2");font-weight:100 900;font-stretch:62% 125%}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 Archivo,system-ui,sans-serif;color:#12141C;background:#F1F3F6}
+  .slip{width:105mm;min-height:148mm;margin:24px auto;padding:9mm 8mm;background:#fff;border-radius:6px}
+  .logo{display:block;height:40px;width:auto;margin-bottom:6mm}
+  h1{margin:0;font-size:13px;font-weight:600;color:#5A606E}
+  .nr{margin:2px 0 5mm;font-size:30px;font-weight:800;font-stretch:112%;letter-spacing:.02em}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 6mm}
+  dt{color:#5A606E}dd{margin:0;font-weight:600}
+  .qr{display:grid;grid-template-columns:30mm 1fr;gap:5mm;align-items:center;padding:4mm;border:1.5px solid #12141C;border-radius:8px}
+  .qr svg{width:30mm;height:30mm;display:block}
+  .qr p{margin:0;font-size:13px}
+  .qr b{display:block;font-size:14px;margin-bottom:2px}
+  .shop{margin-top:6mm;font-size:12.5px;color:#3A3F4B}
+  .bar{max-width:105mm;margin:0 auto;display:flex;gap:10px}
+  .bar button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:999px;background:#12141C;color:#fff;cursor:pointer}
+  @media print{body{background:#fff}.bar{display:none}.slip{margin:0;border-radius:0}@page{size:A6;margin:0}}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" onclick="window.print()">{% if lang == "en" %}Print{% else %}Drucken{% endif %}</button></div>
+<main class="slip">
+  <img class="logo" src="{% static 'site/img/logo-tiptop.webp' %}" alt="TipTop" width="126" height="40">
+  <h1>{% if lang == "en" %}Repair ticket{% else %}Reparaturauftrag{% endif %}</h1>
+  <p class="nr">{{ t.number }}</p>
+  <dl>
+    <dt>{% if lang == "en" %}Received{% else %}Angenommen{% endif %}</dt><dd>{{ created|date:"d.m.Y, H:i" }}</dd>
+    {% if t.device_label %}<dt>{% if lang == "en" %}Device{% else %}Gerät{% endif %}</dt><dd>{{ t.device_label }}</dd>{% endif %}
+    <dt>{% if lang == "en" %}Repair{% else %}Reparatur{% endif %}</dt><dd>{{ t.repair }}</dd>
+    {% if t.price is not None %}<dt>{% if lang == "en" %}Agreed price{% else %}Vereinbarter Preis{% endif %}</dt><dd>{{ t.price|eur:lang }}</dd>{% endif %}
+    {% if t.name %}<dt>{% if lang == "en" %}Name{% else %}Name{% endif %}</dt><dd>{{ t.name }}</dd>{% endif %}
+  </dl>
+  <div class="qr">
+    {{ qr }}
+    <p>{% if lang == "en" %}<b>Check the status online</b>Scan the code, or enter the number on {{ page }}{% else %}<b>Status online ansehen</b>Code scannen oder die Nummer auf {{ page }} eingeben.{% endif %}</p>
+  </div>
+  <p class="shop">{{ S.business_name }}{% if shop %} · {{ shop.street }}, {{ shop.postal_code }} {{ shop.city }}{% endif %}<br>{{ S.phone_display }} · WhatsApp {{ S.phone_display }}</p>
+</main>
+</body>
+</html>

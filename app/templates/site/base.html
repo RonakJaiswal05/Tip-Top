@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>{% block title %}{% if page_title %}{{ page_title }} | TipTop Service 24{% else %}TipTop Service 24{% if lang == "de" %} · Handy-Reparatur in Berlin-Moabit{% else %} · Phone repair in Berlin-Moabit{% endif %}{% endif %}{% endblock %}</title>
-<meta name="description" content="{% block description %}{% if page_description %}{{ page_description }}{% else %}{{ T.hero_p }}{% endif %}{% endblock %}">
+<title>{% block title %}{% if seo_title %}{{ seo_title }}{% elif page_title %}{{ page_title }} | TipTop Service 24{% else %}TipTop Service 24{% if lang == "de" %} · Handy-Reparatur in Berlin-Moabit{% else %} · Phone repair in Berlin-Moabit{% endif %}{% endif %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% if seo_description %}{{ seo_description }}{% elif page_description %}{{ page_description }}{% else %}{{ T.hero_p }}{% endif %}{% endblock %}">
 <script>{{ head_js|safe }}</script>
 <link rel="canonical" href="{{ SITE_URL }}{{ canonical }}">
 <link rel="alternate" hreflang="de" href="{{ SITE_URL }}{{ alternates.de }}">
@@ -19,9 +19,10 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TipTop Service 24">
 <meta property="og:locale" content="{% if lang == 'de' %}de_DE{% else %}en_GB{% endif %}">
-<meta property="og:title" content="{% block og_title %}{% if page_title %}{{ page_title }}{% else %}TipTop Service 24{% endif %}{% endblock %}">
+{% if site_verification %}<meta name="google-site-verification" content="{{ site_verification }}">
+{% endif %}<meta property="og:title" content="{% block og_title %}{% if seo_title %}{{ seo_title }}{% elif page_title %}{{ page_title }}{% else %}TipTop Service 24{% endif %}{% endblock %}">
 <meta property="og:url" content="{{ SITE_URL }}{{ canonical }}">
-{% if IMGS.hero %}<meta property="og:image" content="{{ SITE_URL }}{{ IMGS.hero.l.jpg }}">{% endif %}
+{% if og_image %}<meta property="og:image" content="{{ SITE_URL }}{{ og_image }}">{% endif %}
 {% block head %}{% endblock %}
 <script src="{% static 'site/js/site.js' %}" defer></script>
 </head>
@@ -33,11 +34,12 @@
     {% include "site/_logo.html" %}
   </a>
   <nav class="nav-links" aria-label="{{ T.nav_main }}">
-    <a href="{{ hp }}#repairs">{{ T.nav_repair }}</a>
     <a href="{{ hp }}#brands">{{ T.nav_brands }}</a>
-    <a href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
+    <a href="{{ hp }}#repairs">{{ T.nav_repair }}</a>
     <a href="{{ hp }}#sell">{{ T.nav_sell }}</a>
+    <a href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
     <a href="{{ hp }}#shops">{{ T.nav_shops }}</a>
+    <a class="nl-st" href="{{ urls.status }}">{{ T.nav_status }}</a>
   </nav>
   <a class="nav-tel" href="tel:{{ S.phone }}"><b>{{ S.phone_display }}</b><small>{{ T.call_now }}</small></a>
   <div class="lang" role="group" aria-label="{{ T.lang_l }}">{% include "site/_lang.html" %}</div>
@@ -48,11 +50,12 @@
 </header>
 <div class="mnav" id="mnav" hidden>
   <nav aria-label="{{ T.menu }}">
-    <a href="{{ hp }}#repairs">{{ T.nav_repair }}</a>
     <a href="{{ hp }}#brands">{{ T.nav_brands }}</a>
-    <a href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
+    <a href="{{ hp }}#repairs">{{ T.nav_repair }}</a>
     <a href="{{ hp }}#sell">{{ T.nav_sell }}</a>
+    <a href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
     <a href="{{ hp }}#shops">{{ T.nav_shops }}</a>
+    <a href="{{ urls.status }}">{{ T.nav_status }}</a>
   </nav>
   <div class="mnav-foot">
     <a class="btn" href="tel:{{ S.phone }}" id="mnavCall">{% ic "call" %}<span>{{ S.phone_display }}</span></a>
@@ -74,6 +77,7 @@
       {% endfor %}{% if MAIN_SHOP %}<div><h3>{{ T.f_hours_h }}</h3>{% include "site/_hours.html" with shop=MAIN_SHOP %}</div>{% endif %}
       <div><h3>{{ T.f_more }}</h3><ul>
         <li><a href="{{ urls.request }}">{{ T.f_form }}</a></li>
+        <li><a href="{{ urls.status }}">{{ T.nav_status }}</a></li>
         <li><a href="{{ urls.models }}">{{ T.all_models }}</a></li>
         {% if S.b2b_url %}<li><a href="{{ S.b2b_url }}">{{ T.f_b2b }}</a></li>{% endif %}
         {% if S.instagram_url %}<li><a href="{{ S.instagram_url }}" target="_blank" rel="noopener">Instagram</a></li>{% endif %}

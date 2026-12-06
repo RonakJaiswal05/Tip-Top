@@ -1,0 +1,40 @@
+{% extends "site/base.html" %}{% load tt %}
+{% block head %}<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">{% endblock %}
+{% block main %}
+<main id="main" class="leadv tkv">
+  <div class="wrap tk-wrap">
+    <h1>{{ T.st_title }}</h1>
+    <p class="tk-lead">{{ T.st_lead }}</p>
+    <form class="form-card tk-form" method="get" action="{{ urls.status }}" role="search" aria-label="{{ T.st_title }}">
+      <label class="lab-l" for="tkNr">{{ T.st_label }}</label>
+      <div class="tk-row">
+        <input class="inp" id="tkNr" name="nr" value="{{ code }}" placeholder="{{ T.st_ph }}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required{% if error %} aria-invalid="true" aria-describedby="tkErr"{% endif %}>
+        <button class="btn" type="submit">{{ T.st_btn }}</button>
+      </div>
+      {% if error %}<p class="err" id="tkErr" role="alert">{{ error }}</p>{% endif %}
+      <p class="fine">{{ T.st_fine }}</p>
+    </form>
+    {% if ticket %}
+    <section class="tk-card" aria-labelledby="tkH">
+      <p class="tk-nr">{{ T.st_order }} <b>{{ ticket.number }}</b></p>
+      <h2 id="tkH">{{ device }}</h2>
+      <p class="tk-rep">{{ ticket.repair }}{% if price %} · {{ price }}{% endif %}</p>
+      <ol class="tk-steps">{% for s in steps %}
+        <li class="{% if s.done %}done{% elif s.current %}cur{% endif %}"{% if s.current %} aria-current="step"{% endif %}><span class="dot" aria-hidden="true">{% if s.done %}{% ic "check" 2.8 %}{% endif %}</span><span class="tx"><b>{{ s.label }}</b>{% if s.at %}<small>{{ s.at }}</small>{% endif %}</span></li>{% endfor %}
+      </ol>
+      {% if ticket.public_note %}<div class="tk-note"><b>{{ T.st_note }}</b><p>{{ ticket.public_note }}</p></div>{% endif %}
+      {% if ready and MAIN_SHOP %}<div class="tk-pick"><b>{{ T.st_pickup }}</b><p>{{ MAIN_SHOP.street }}, {{ MAIN_SHOP.zip }}</p>{% include "site/_hours.html" with shop=MAIN_SHOP %}</div>{% endif %}
+      <p class="tk-upd">{{ updated }}</p>
+    </section>
+    {% endif %}
+    <div class="tk-help">
+      <p>{{ T.st_help }}</p>
+      <div class="hero-cta">
+        <a class="hc hc-call" href="tel:{{ S.phone }}"><span class="hc-i">{% ic "call" 2 %}</span><span class="hc-t"><b>{{ S.phone_display }}</b><small>{{ T.call_now }}</small></span></a>
+        <a class="hc hc-wa" href="{{ wa }}" target="_blank" rel="noopener noreferrer"><span class="hc-i">{% ic "wa" 2 %}</span><span class="hc-t"><b>WhatsApp</b><small>{{ T.wa_sub }}</small></span></a>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

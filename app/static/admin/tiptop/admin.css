@@ -38,6 +38,8 @@
 .tt-grid .tt-mcol small{font-weight:400;opacity:.65}
 .tt-grid input[type=number]{width:78px}
 .tt-grid td.na{text-align:center}
+/* part switched off on the device: still editable, shown faded with a tooltip */
+.tt-grid td.off input{opacity:.45;text-decoration:line-through}
 .tt-ab{font-size:11px;margin-left:3px;color:#8A909C}
 .tt-dirty{margin-left:12px;color:#3048F0;font-weight:600}
 /* inbox: one-tap WhatsApp status messages */

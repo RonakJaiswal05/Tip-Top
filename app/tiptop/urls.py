@@ -11,6 +11,7 @@ from core import views as core_views
 from core.sitemaps import SITEMAPS
 from core.routes import LEGAL_KEYS, PAGES
 from leads import api as leads_api
+from leads import tickets as leads_tickets
 from leads import views as leads_views
 from legal import api as legal_api
 from legal import views as legal_views
@@ -31,6 +32,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz", core_views.healthz),
     path("robots.txt", core_views.robots),
+    path("ads.txt", core_views.ads_txt),
     path("api/catalog.json", core_views.catalog_json, name="catalog-json"),
     path("api/requests/", leads_api.submit, name="api-requests"),
     path("api/consent/", legal_api.consent, name="api-consent"),
@@ -46,6 +48,10 @@ for lang in ("de", "en"):
     localized.append(path(f"{PAGES['models'][lang]}/<slug:slug>/", catalog_views.model_page, name=f"model-{lang}"))
     for key in LEGAL_KEYS + ["withdraw"]:
         localized.append(path(f"{PAGES[key][lang]}/", legal_views.legal_page, {"key": key}, name=f"{key}-{lang}"))
+
+# Repair status by ticket number (client, 6 Dec 2026); same slug in both languages
+localized += [path(f"{PAGES['status']['de']}/", leads_tickets.status_page, name="status"),
+              path(f"{PAGES['status']['de']}/<str:code>/", leads_tickets.status_page, name="status-ticket")]
 
 urlpatterns += i18n_patterns(*localized, prefix_default_language=True)
 

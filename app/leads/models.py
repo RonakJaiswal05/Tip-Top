@@ -1,4 +1,6 @@
 """Requests from the website (A6), withdrawals (A8) and device purchase contracts (A7)."""
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -308,6 +310,132 @@ class PurchaseContract(models.Model):
         if self.data_erased and not self.data_erased_at:
             self.data_erased_at = timezone.now()
         super().save(*args, **kwargs)
+
+
+# ---------- Repair tickets (client, 6 Dec 2026) ----------
+# A ticket is opened when a device is handed in. The customer gets its number on the receipt or by WhatsApp and can
+# look up the status on /de/status/. The page shows the device, the status and an optional note, never a name or a
+# phone number. Numbers are random (24 easy-to-read characters, no 0/O, 1/I, 2/Z, 5/S, 8/B), so they can't be guessed
+# by counting up; lookups are rate-limited per IP.
+
+TICKET_ALPHABET = "ACDEFGHJKMNPQRTUVWXY3479"
+TICKET_VISIBLE_DAYS = 30  # after pickup the status page stops showing the ticket
+
+
+def normalise_ticket(raw: str) -> str:
+    """'tt-7k4 q9m' -> '7K4Q9M' (case, spaces, dashes and the TT prefix don't matter)."""
+    s = "".join(ch for ch in (raw or "").upper() if ch.isalnum())
+    if s.startswith("TT") and len(s) > 6:
+        s = s[2:]
+    return s[:12]
+
+
+def new_ticket_code() -> str:
+    import secrets
+
+    while True:
+        code = "".join(secrets.choice(TICKET_ALPHABET) for _ in range(6))
+        if not RepairTicket.objects.filter(code=code).exists():
+            return code
+
+
+class RepairTicket(models.Model):
+    class Status(models.TextChoices):
+        RECEIVED = "received", "Angenommen"
+        DIAGNOSIS = "diagnosis", "Diagnose läuft"
+        PARTS = "parts", "Wartet auf Ersatzteil"
+        IN_REPAIR = "in_repair", "In Reparatur"
+        READY = "ready", "Abholbereit"
+        COLLECTED = "collected", "Abgeholt"
+        CLOSED = "closed", "Ohne Reparatur abgeschlossen"
+
+    DONE = (Status.COLLECTED, Status.CLOSED)
+
+    code = models.CharField("Auftragsnummer", max_length=12, unique=True, editable=False)
+    status = models.CharField("Status", max_length=12, choices=Status.choices, default=Status.RECEIVED, db_index=True)
+    request = models.ForeignKey(
+        Request, verbose_name="Anfrage", null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets",
+        help_text="Die Website-Anfrage, aus der der Auftrag entstanden ist (falls vorhanden).",
+    )
+    name = models.CharField("Name", max_length=120, blank=True)
+    phone = models.CharField("Telefon", max_length=40, blank=True, help_text="Für die WhatsApp-Nachrichten zum Status.")
+    email = models.EmailField("E-Mail", blank=True)
+    language = models.CharField("Sprache des Kunden", max_length=2, choices=[("de", "Deutsch"), ("en", "Englisch")], default="de")
+    device_model = models.ForeignKey(
+        "catalog.DeviceModel", verbose_name="Gerät (Katalog)", null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets"
+    )
+    device = models.CharField("Gerät", max_length=160, blank=True, help_text="Leer lassen, wenn oben ein Gerät aus dem Katalog gewählt ist.")
+    repair = models.CharField("Reparatur", max_length=400, help_text="Was gemacht wird, z. B. „Display (Original-Teil)“.")
+    price = models.DecimalField("Vereinbarter Preis (€)", max_digits=8, decimal_places=2, null=True, blank=True)
+    public_note = models.CharField(
+        "Nachricht an den Kunden", max_length=300, blank=True,
+        help_text="Steht auf der Statusseite, z. B. „Das Ersatzteil kommt am Donnerstag.“ Bitte keine Namen oder Telefonnummern.",
+    )
+    notes = models.TextField("Interne Notizen", blank=True)
+    shop = models.ForeignKey("shops.Shop", verbose_name="Filiale", null=True, blank=True, on_delete=models.SET_NULL)
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="Techniker", null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets"
+    )
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Angelegt von", null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+", editable=False)
+    created_at = models.DateTimeField("Angenommen am", default=timezone.now, db_index=True)
+    status_changed_at = models.DateTimeField("Status geändert", default=timezone.now, editable=False)
+    updated_at = models.DateTimeField("Zuletzt geändert", auto_now=True)
+
+    class Meta:
+        verbose_name = "Reparaturauftrag"
+        verbose_name_plural = "Reparaturaufträge"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.number} · {self.device_label}"
+
+    @property
+    def number(self) -> str:
+        c = self.code or "------"
+        return f"TT-{c[:3]}-{c[3:]}"
+
+    @property
+    def device_label(self) -> str:
+        return self.device or (self.device_model.full_name(self.language) if self.device_model_id else "")
+
+    @property
+    def phone_digits(self) -> str:
+        return Request.phone_digits.fget(self)
+
+    def visible(self) -> bool:
+        """The status page shows a ticket until 30 days after pickup."""
+        if self.status not in self.DONE:
+            return True
+        return self.status_changed_at >= timezone.now() - timedelta(days=TICKET_VISIBLE_DAYS)
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = new_ticket_code()
+        old = None
+        if self.pk:
+            old = RepairTicket.objects.filter(pk=self.pk).values_list("status", flat=True).first()
+        if old is not None and old != self.status:
+            self.status_changed_at = timezone.now()
+        super().save(*args, **kwargs)
+        if old != self.status:
+            TicketEvent.objects.create(ticket=self, status=self.status, user=getattr(self, "_changed_by", None))
+
+
+class TicketEvent(models.Model):
+    """Status history of a ticket; the status page lists the steps with their date."""
+    ticket = models.ForeignKey(RepairTicket, on_delete=models.CASCADE, related_name="events")
+    status = models.CharField("Status", max_length=12, choices=RepairTicket.Status.choices)
+    at = models.DateTimeField("Zeit", default=timezone.now)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Von", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        verbose_name = "Statusänderung"
+        verbose_name_plural = "Statusverlauf"
+        ordering = ["at", "id"]
+
+    def __str__(self):
+        return f"{self.get_status_display()} · {timezone.localtime(self.at):%d.%m.%Y %H:%M}"
 
 
 from django.db.models.signals import post_delete  # noqa: E402

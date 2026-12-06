@@ -56,6 +56,41 @@ class SiteSettings(models.Model):
     )
     google_ads_id = models.CharField("Google-Ads-ID", max_length=40, blank=True)
     meta_pixel_id = models.CharField("Meta-Pixel-ID", max_length=40, blank=True)
+    # Google AdSense, ads shown on the website (client, 6 Dec 2026). Off until the client decides and the privacy and
+    # cookie texts cover it (lawyer). Loads only after the visitor allows "Marketing" in the cookie banner.
+    adsense_enabled = models.BooleanField(
+        "Google AdSense aktiv", default=False,
+        help_text="Zeigt Google-Anzeigen auf der Website, aber erst, wenn ein Besucher im Cookie-Banner „Marketing“ erlaubt. "
+                  "Vor dem Einschalten: Datenschutzerklärung und Cookie-Richtlinie um Google AdSense ergänzen lassen (Anwalt).",
+    )
+    adsense_client = models.CharField(
+        "AdSense-Publisher-ID", max_length=40, blank=True,
+        validators=[RegexValidator(r"^ca-pub-\d{10,20}$", "Bitte im Format ca-pub-1234567890123456 eingeben.")],
+        help_text="Steht im AdSense-Konto unter Konto → Kontoinformationen, z. B. ca-pub-1234567890123456. Die Website "
+                  "stellt damit auch /ads.txt bereit.",
+    )
+
+    # Google search (SEO), client 6 Dec 2026. Empty = the website's own default.
+    seo_title_de = models.CharField(
+        "Titel der Startseite (Deutsch)", max_length=70, blank=True,
+        help_text="Die blaue Zeile in den Google-Ergebnissen. Am besten 50 bis 60 Zeichen. Leer = „TipTop Service 24 · "
+                  "Handy-Reparatur in Berlin-Moabit“.",
+    )
+    seo_title_en = models.CharField("Titel der Startseite (Englisch)", max_length=70, blank=True)
+    seo_description_de = models.CharField(
+        "Beschreibung der Startseite (Deutsch)", max_length=170, blank=True,
+        help_text="Der graue Text unter dem Titel in Google. Am besten 140 bis 160 Zeichen. Leer = der Einleitungstext der Startseite.",
+    )
+    seo_description_en = models.CharField("Beschreibung der Startseite (Englisch)", max_length=170, blank=True)
+    google_site_verification = models.CharField(
+        "Google Search Console: Bestätigungscode", max_length=100, blank=True,
+        help_text="Nur der Code aus dem HTML-Tag (content=\"…\"), den die Search Console zur Bestätigung anzeigt.",
+    )
+    share_image = models.ForeignKey(
+        "content.MediaAsset", verbose_name="Bild beim Teilen", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="Erscheint, wenn jemand einen Link zur Website teilt (WhatsApp, Facebook). Leer = das Foto im Kopfbereich.",
+    )
+
     consent_version = models.PositiveIntegerField(
         "Version des Cookie-Hinweises", default=1,
         help_text="Wird automatisch erhöht, wenn sich die Kategorien ändern. Danach fragt die Website alle Besucher erneut.",
@@ -103,7 +138,7 @@ class SiteSettings(models.Model):
         self.pk = 1
         if SiteSettings.objects.filter(pk=1).exists():
             old = SiteSettings.objects.get(pk=1)
-            if (old.analytics_enabled, old.ads_enabled) != (self.analytics_enabled, self.ads_enabled):
+            if old.consent_categories != self.consent_categories:
                 self.consent_version = old.consent_version + 1
         super().save(*args, **kwargs)
         cache.delete(self.CACHE_KEY)
@@ -133,9 +168,19 @@ class SiteSettings(models.Model):
         cats = ["necessary"]
         if self.analytics_enabled:
             cats.append("stats")
-        if self.ads_enabled:
+        if self.ads_enabled or self.adsense_on:
             cats.append("marketing")
         return cats
+
+    @property
+    def adsense_on(self) -> bool:
+        return bool(self.adsense_enabled and self.adsense_client)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.adsense_enabled and not self.adsense_client:
+            raise ValidationError({"adsense_client": "Ohne Publisher-ID kann AdSense nicht eingeschaltet werden."})
 
 
 class Redirect(models.Model):

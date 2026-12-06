@@ -9,19 +9,23 @@ from core.routes import PAGES, alternates, model_url, page_url
 from core.structured import dump, local_business
 from core.views import shop_status, wa_link
 
-from .services import fmt_eur, is_from, price, repair_name, services_for, snapshot
+from .services import fmt_eur, is_from, price, repair_name, services_for, snapshot, tiers_of
 
 CAT_IMG = {"phone": "cat-phone", "tablet": "cat-tablet", "laptop": "cat-laptop", "console": "cat-console"}
 
 
 def _rows(snap, m, lang, T):
     rows = []
-    # the admin can delete repair types (27 Nov 2026), including the diagnosis: skip what no longer exists
-    keys = services_for(snap, m) + (["diagnosis"] if "diagnosis" in snap["rep"] else [])
+    # the diagnosis is in every list since 6 Dec 2026; older lists get it at the end unless the model excludes it.
+    # The admin can delete repair types (27 Nov 2026), including the diagnosis: skip what no longer exists.
+    keys = services_for(snap, m)
+    if "diagnosis" in snap["rep"] and "diagnosis" not in m.get("no", ()):
+        keys.append("diagnosis")
     for key in dict.fromkeys(keys):
         r = snap["rep"][key]
         name = repair_name(snap, key, m["cat"], lang)
-        tiers = [("p", T["tier_p"]), ("o", T["tier_o"])] if r["tiers"] else [("", "")]
+        # only the parts this device offers (admin switches Premium / Original, 6 Dec 2026)
+        tiers = [(c, T[f"tier_{c}"]) for c in tiers_of(snap, m, key)] or [("", "")]
         for code, label in tiers:
             v = price(snap, m, key, code or "p")
             frm = is_from(snap, m, key)
@@ -82,6 +86,7 @@ def model_page(request, slug: str):
     ctx.update({
         "m": m, "name": name, "rows": rows, "sticker": sticker, "others": others, "crumbs": crumbs,
         "img": CAT_IMG.get(m["cat"], "hero"),
+        "tier_notes": [(T[f"tier_{c}"], T[f"tier_{c}_s"]) for c in sorted({r["tier"] for r in rows if r["tier"]}, key="po".index)],
         "page_title": fill(T["mp_title"], m=name), "page_description": fill(T["mp_desc"], m=name, list=summary),
         "wa_url": wa_link(S.whatsapp_number, fill(T["mp_wa_msg"], m=name)), "status": status,
         "main_status": status.get(main["key"]) if main else (False, ""), "pick_wa": wa_link(S.whatsapp_number, T["wa_pick"]),

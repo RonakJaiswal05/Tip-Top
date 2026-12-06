@@ -131,6 +131,8 @@ def base_context(request, key: str = "home", alt: dict | None = None, title: str
         data["matomo"] = {"url": S.matomo_url, "site": S.matomo_site_id}
     if S.ads_enabled and S.google_ads_id:
         data["ads"] = {"gads": S.google_ads_id}
+    if S.adsense_on:
+        data.setdefault("ads", {})["adsense"] = S.adsense_client
     main = next((s for s in shops if s["workshop"]), shops[0] if shops else None)
     return {
         "ts": data["ts"],
@@ -140,4 +142,15 @@ def base_context(request, key: str = "home", alt: dict | None = None, title: str
         "hero_price": fmt_eur(min_price(snap, "phone", "display"), lang) if snap["models"] else "",
         "consent_cats": consent_cats,
         "today_wd": datetime.now(BERLIN).weekday(),
+        # Settings → Google-Suche (6 Dec 2026): the picture shown when a link to the site is shared
+        "og_image": _og_image(S, IMGS),
     }
+
+
+def _og_image(S, IMGS) -> str:
+    img = IMGS.get(S.share_image.key) if S.share_image_id and S.share_image else None
+    img = img or IMGS.get("hero")
+    try:
+        return img["l"]["jpg"]
+    except (TypeError, KeyError):
+        return ""

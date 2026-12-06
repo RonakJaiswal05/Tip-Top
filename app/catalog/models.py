@@ -256,6 +256,16 @@ class DeviceModel(models.Model):
     has_touch_id = models.BooleanField("Hat Touch ID", default=False, help_text="Fingerabdrucksensor (Home-Taste oder Seitentaste).")
     has_headphone_jack = models.BooleanField("Hat Kopfhörerbuchse", default=False)
     console_type = models.CharField("Konsolentyp", max_length=1, blank=True, choices=ConsoleType.choices)
+    # Client, 6 Dec 2026: which display parts the shop can get for this device. Applies to every repair with two
+    # parts (Premium and Original, usually the display). The prices of a switched-off part stay stored.
+    offer_premium = models.BooleanField(
+        "Premium-Teil angeboten", default=True,
+        help_text="Für Reparaturen mit zwei Teilen, z. B. Display. Aus = die Website zeigt nur das Original-Teil.",
+    )
+    offer_original = models.BooleanField(
+        "Original-Teil angeboten", default=True,
+        help_text="Aus = die Website zeigt nur das Premium-Teil (z. B. wenn es kein Original-Display zu kaufen gibt).",
+    )
     excluded_repairs = models.ManyToManyField(
         RepairType, verbose_name="Nicht möglich", blank=True, related_name="+",
         help_text="Reparaturen, die es bei diesem Gerät nicht gibt (z. B. kein Lüfter, fest verlöteter Speicher, "
@@ -288,6 +298,8 @@ class DeviceModel(models.Model):
     def clean(self):
         if self.category_id and self.category.key == "console" and not self.console_type:
             raise ValidationError({"console_type": "Bitte den Konsolentyp wählen."})
+        if not (self.offer_premium or self.offer_original):
+            raise ValidationError({"offer_original": "Mindestens ein Teil (Premium oder Original) muss angeboten werden."})
         if self.category_id and self.category.key != "console":
             self.console_type = ""
 
@@ -320,6 +332,14 @@ class DeviceModel(models.Model):
             n = re.sub(r"\((\d+)(st|nd|rd|th) gen\)", r"(\1. Gen.)", n)
             n = re.sub(r" controller$", " Controller", n)
         return n
+
+    def only_tier(self) -> str:
+        """'p' or 'o' when the device offers only one of the two parts, '' when it offers both."""
+        if self.offer_premium and not self.offer_original:
+            return "p"
+        if self.offer_original and not self.offer_premium:
+            return "o"
+        return ""
 
     def flags(self) -> str:
         """Prototype flag string: F = Face ID, T = Touch ID, J = headphone jack, B/b/H/P console type, p = popular."""

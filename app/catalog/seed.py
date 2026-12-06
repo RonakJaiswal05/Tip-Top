@@ -23,6 +23,7 @@ from .models import (
     Brand, CabinetDrawer, Category, CategoryPrice, DeviceModel, FeaturedRepair, Price, PriceSource, RepairName,
     RepairOption, RepairType, Tier, slugify_de,
 )
+from .services import prioritise
 
 SEED_FILE = Path(settings.BASE_DIR) / "seed" / "prototype.json"
 LOGO_DIR = Path(settings.REPO_DIR) / "prototype" / "img" / "brands"
@@ -55,17 +56,19 @@ def _logo_path(name: str) -> Path | None:
 def _seed_lists(d: dict, cats: dict, reps: dict):
     """The prototype's LISTS / CON (which repairs each device type gets) and TOP6 (big cards), for its own repairs."""
     keys = set(reps)
+    diag = "diagnosis" in reps
     RepairOption.objects.filter(repair__key__in=keys).delete()
+    # Client, 6 Dec 2026: display, battery, charging port, diagnosis first, the diagnosis in every list (prioritise)
     for cat in ("phone", "tablet", "laptop"):
-        for i, key in enumerate(d["LISTS"][cat]):
+        for i, key in enumerate(prioritise(d["LISTS"][cat], diag)):
             req = "face_id" if key == "faceid" and cat == "phone" else "jack" if key == "jack" and cat == "phone" else ""
             RepairOption.objects.create(category=cats[cat], repair=reps[key], order=i, requires=req)
     for ctype, ks in d["CON"].items():
-        for i, key in enumerate(ks):
+        for i, key in enumerate(prioritise(ks, diag)):
             RepairOption.objects.create(category=cats["console"], console_type="" if ctype == "X" else ctype, repair=reps[key], order=i)
     FeaturedRepair.objects.filter(repair__key__in=keys).delete()
     for cat, ks in d["TOP6"].items():
-        for i, key in enumerate(ks):
+        for i, key in enumerate(prioritise(ks, diag)):
             FeaturedRepair.objects.get_or_create(category=cats[cat], repair=reps[key], defaults={"order": i})
 
 

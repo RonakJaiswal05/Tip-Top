@@ -13,14 +13,32 @@ from .roles import ROLE_LABELS, RoleAdminMixin, user_in
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(RoleAdminMixin, admin.ModelAdmin):
     fieldsets = [
+        ("Geschäft", {"fields": ["business_name", "owner_name", "vat_id"],
+                      "description": "Erscheint im Footer, im Impressum, in E-Mails, im Ankaufvertrag und in den Daten für Google."}),
         ("Kontakt", {"fields": ["whatsapp_number", ("phone", "phone_display"), "contact_email", "instagram_url", "b2b_url"]}),
         ("Benachrichtigungen", {"fields": ["notify_emails", "summary_emails"]}),
         ("Google Sheets", {"fields": ["sheets_enabled", "google_sheet_id", "google_sheet_tab"]}),
         ("Statistik und Werbung (Cookie-Banner)", {"fields": ["analytics_enabled", ("matomo_url", "matomo_site_id"), "ads_enabled",
                                                               ("google_ads_id", "meta_pixel_id"), "consent_version"]}),
+        ("Google AdSense (Anzeigen auf der Website)", {
+            "fields": ["adsense_enabled", "adsense_client"],
+            "description": "Aus, bis Sie sich dafür entscheiden. Die Anzeigen laden erst nach Zustimmung im Cookie-Banner "
+                           "(Kategorie „Marketing“, erscheint dann automatisch). Google wählt die Plätze selbst (Auto-Anzeigen); "
+                           "das kann die Seite langsamer machen und das Design stören. Datenschutzerklärung und Cookie-Richtlinie "
+                           "müssen vorher um AdSense ergänzt werden (Anwalt)."}),
+        ("Google-Suche (SEO)", {
+            "fields": [("seo_title_de", "seo_title_en"), ("seo_description_de", "seo_description_en"), "google_site_verification",
+                       "share_image"],
+            "description": "Titel und Beschreibung der Startseite in den Google-Ergebnissen. Die Modellseiten (z. B. „iPhone 13 "
+                           "Reparatur in Berlin“) haben eigene Titel aus den Seitentexten mp_title und mp_desc. Die Sitemap "
+                           "(/sitemap.xml) mit allen Modellseiten erzeugt die Website selbst; in der Search Console einreichen."}),
+        ("Film im Kopfbereich", {"fields": ["hero_video", "hero_video_mobile"],
+                                 "description": "Beim Austausch des Computer-Films bitte auch das erste Bild ersetzen "
+                                                "(Mediathek, Eintrag hero-film), sonst springt das Bild beim Start."}),
         ("Website", {"fields": ["prices_are_placeholders", "maintenance_mode", "maintenance_text_de", "maintenance_text_en"]}),
     ]
     readonly_fields = ["consent_version"]
+    autocomplete_fields = ["share_image"]
     role_perms = {"view": ["Owner"], "change": ["Owner"], "add": [], "delete": []}
 
     def has_add_permission(self, request):

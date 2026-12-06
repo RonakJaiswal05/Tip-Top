@@ -131,7 +131,7 @@ class DeviceAdminTests(AdminTests.__base__):
     def device_form(self, m, **extra):
         data = {"category": m.category_id, "brand": m.brand_id, "name": m.name, "release_year": "", "price_level": m.price_level,
                 "console_type": m.console_type, "popular": "on" if m.popular else "", "active": "on", "sort_order": m.sort_order}
-        for f in ("has_face_id", "has_touch_id", "has_headphone_jack"):
+        for f in ("has_face_id", "has_touch_id", "has_headphone_jack", "offer_premium", "offer_original"):
             if getattr(m, f):
                 data[f] = "on"
         data.update(extra)

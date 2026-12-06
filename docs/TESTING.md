@@ -1,5 +1,23 @@
 # Test results
 
+## 6 December 2026: client lists of 6 Dec, workshop film v2
+
+How to run: `cd app && uv run python manage.py test tests --settings=tiptop.settings.test` (94 tests, about 200 s).
+
+| Area | What was checked | Result |
+|------|------------------|--------|
+| Repair order | Every one of the 435 models has "Fehlerdiagnose" within the first four; display, battery, charging port first (iPhone 15, Galaxy Tab S9, Switch OLED, PS5); home rail and calculator cards in the same order | Pass |
+| Calculator in the browser | All 435 models via deep link, every label compared with the server | 7,058 / 7,058 in German and in English (435 more than on 27 Nov: the diagnosis) |
+| Parts per device | Original switched off on one device: calculator, model page and price label show only Premium; grid shows the switched-off column struck through; both off is refused | Pass |
+| Repair tickets | Created from a request and by hand; status page finds `tt u39ngh` (lower case, spaces) and redirects to `/de/status/TT-U39-NGH/`; steps with dates, note, pickup hours; unknown number 404; rate limit; hidden 30 days after pickup; no name or phone in the page; noindex and no-referrer headers; WhatsApp text in the customer's language; A6 receipt with QR code | Pass |
+| SEO and AdSense | Own home title/description, verification tag on the home page only, share image; AdSense off by default, loads only after marketing consent, `/ads.txt` only when a publisher ID is set, CSP allows Google's ad hosts only then | Pass |
+| Images | Four sizes per photo (400/760/1100/1600). Phone (375 px, 2×): whole home page 402 KB of photos, all 760 px AVIF; calculator 63 KB (cards 400 px, hidden side photo not loaded). Desktop: side photo loads at a size that fills the 800 px panel | Pass |
+| Brand photos | A photo named `google-display` shows for Google phones only; other Google repairs and other brands keep the general photos | Pass |
+| Header | 901, 1000, 1023, 1024, 1100, 1180, 1280, 1440, 1920 px: everything in one row, nothing cut off; "Reparaturstatus" in the header from 1024 px | Pass |
+| Phones | 320 px: status page (DE/EN, with and without ticket), home, model page: no sideways scrolling; the status heading no longer cut off | Pass (one fix) |
+| Accessibility | axe-core (WCAG 2.1 AA + best practice) on the home page and a ticket's status page | 0 violations |
+| Workshop film v2 | Desktop hero plays the new 54 s film from its first frame; phones open the new 9:16 film; new file names | Pass |
+
 ## 27 November 2026 (late evening): call with the owner of 27 Nov, story film
 
 How to run: `cd app && uv run python manage.py test tests --settings=tiptop.settings.test` (73 tests, about 90 s).

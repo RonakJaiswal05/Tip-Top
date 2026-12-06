@@ -101,6 +101,7 @@ class AdminTests(SeededTestCase):
         r = c.post("/admin/catalog/devicemodel/add/", {
             "category": Category.objects.get(key="phone").pk, "brand": Brand.objects.get(name="Apple").pk, "name": "iPhone 19 Pro",
             "price_level": "flagship", "has_face_id": "on", "popular": "on", "active": "on", "sort_order": "-10",
+            "offer_premium": "on", "offer_original": "on",
         })
         self.assertEqual(r.status_code, 302, r.content[:2000])
         m = DeviceModel.objects.get(name="iPhone 19 Pro")

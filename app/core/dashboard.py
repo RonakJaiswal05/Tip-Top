@@ -67,6 +67,13 @@ def dashboard_context(request) -> dict:
         "booking_rate": round(100 * booked30 / total30) if total30 else None, "total30": total30,
         "top_models": models_c.most_common(10), "top_repairs": repairs_c.most_common(10),
     }
+    # repair tickets (6 Dec 2026): devices in the shop, and those ready for pickup
+    from leads.models import RepairTicket
+
+    tickets = RepairTicket.objects.exclude(status__in=RepairTicket.DONE)
+    if tech_only:
+        tickets = tickets.filter(assignee=user)
+    ctx.update({"tickets_open": tickets.count(), "tickets_ready": tickets.filter(status="ready").count()})
     if not tech_only:
         nowb = datetime.now(BERLIN)
         shops = list(Shop.objects.filter(active=True).prefetch_related("hours"))

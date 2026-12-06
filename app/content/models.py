@@ -92,7 +92,9 @@ class FAQ(models.Model):
         return self.answer_en if lang == "en" else self.answer_de
 
 
-SIZES = {"s": 760, "l": 1600}
+# xs for small cards and thumbnails, s for phones, m for 3x phones and tablets, l for desktop (client, 6 Dec 2026:
+# "resize large images for faster loading").
+SIZES = {"xs": 400, "s": 760, "m": 1100, "l": 1600}
 QUALITY = {"jpg": 82, "webp": 80, "avif": 55}
 
 

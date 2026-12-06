@@ -10,6 +10,7 @@
     <div class="tt-card"><h3>Heute</h3><b>{{ today_total }}</b><small>{% for c in today %}{{ c.label }} {{ c.n }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div>
     <div class="tt-card"><h3>Diese Woche</h3><b>{{ week_total }}</b><small>{% for c in week %}{{ c.label }} {{ c.n }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div>
     <div class="tt-card{% if waiting_n %} alert{% endif %}"><h3>Wartet über 2 Stunden</h3><b>{{ waiting_n }}</b><small><a href="{% url 'admin:leads_request_changelist' %}?wartet=2h">Liste öffnen</a></small></div>
+    <div class="tt-card"><h3>Geräte in Reparatur</h3><b>{{ tickets_open }}</b><small>{{ tickets_ready }} abholbereit · <a href="{% url 'admin:leads_repairticket_changelist' %}">Aufträge</a> · <a href="{% url 'admin:leads_repairticket_add' %}">Neuer Auftrag</a></small></div>
     <div class="tt-card"><h3>Zu Buchungen geworden (30 Tage)</h3><b>{% if booking_rate is not None %}{{ booking_rate }} %{% else %}–{% endif %}</b><small>von {{ total30 }} Anfragen</small></div>
     {% if not tech_only %}{% for s in shops %}<div class="tt-card"><h3>{{ s.name }}</h3><b style="font-size:18px">{{ s.status }}</b><small>Google {{ s.rating|default:"–" }} ({{ s.count|default:"–" }}){% if s.fetched %}, Stand {{ s.fetched|date:"d.m.Y" }}{% endif %}{% if s.error %}<br>Abruffehler: {{ s.error }}{% endif %}</small></div>{% endfor %}{% endif %}
   </div>

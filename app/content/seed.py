@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.core.files import File
+from django.core.files.base import ContentFile
 from django.db import transaction
 
 from catalog.models import RepairType
@@ -110,6 +110,35 @@ NEW = {
     # Request inbox: one-tap WhatsApp status messages (owner, 27 Nov 2026, instead of live tracking)
     "wa_status_progress": ("Dein Gerät ist in Bearbeitung.", "Your device is being repaired."),
     "wa_status_ready": ("Dein Gerät ist fertig und kann abgeholt werden.", "Your device is ready for pickup."),
+    # Repair tickets and the status page (client, 6 Dec 2026)
+    "nav_status": ("Reparaturstatus", "Repair status"),
+    "st_title": ("Reparaturstatus", "Repair status"),
+    "st_lead": ("Gib deine Auftragsnummer ein. Du findest sie auf deinem Abholschein oder in unserer WhatsApp-Nachricht.",
+                "Enter your ticket number. You'll find it on your receipt or in our WhatsApp message."),
+    "st_label": ("Auftragsnummer", "Ticket number"),
+    "st_ph": ("z. B. TT-7K4-Q9M", "e.g. TT-7K4-Q9M"),
+    "st_btn": ("Status ansehen", "Check status"),
+    "st_fine": ("Hier stehen nur dein Gerät und der Stand der Reparatur, kein Name und keine Telefonnummer.",
+                "This page only shows your device and the repair status, no name or phone number."),
+    "st_notfound": ("Diese Nummer finden wir nicht. Bitte prüf sie noch einmal oder ruf uns an.",
+                    "We can't find this number. Please check it or give us a call."),
+    "st_rate": ("Zu viele Versuche. Bitte versuch es in einer Stunde noch einmal oder ruf uns an.",
+                "Too many attempts. Please try again in an hour or give us a call."),
+    "st_order": ("Auftrag", "Ticket"),
+    "st_note": ("Nachricht von uns", "A note from us"),
+    "st_pickup": ("Abholen im Laden", "Pick up at the shop"),
+    "st_updated": ("Zuletzt aktualisiert: {d}", "Last updated: {d}"),
+    "st_help": ("Fragen zu deinem Auftrag?", "Questions about your repair?"),
+    "st_received": ("Angenommen", "Received"),
+    "st_diagnosis": ("Wir prüfen dein Gerät", "We're checking your device"),
+    "st_parts": ("Wartet auf das Ersatzteil", "Waiting for the part"),
+    "st_in_repair": ("In Reparatur", "Being repaired"),
+    "st_ready": ("Fertig, du kannst es abholen", "Ready for pickup"),
+    "st_collected": ("Abgeholt", "Picked up"),
+    "st_closed": ("Ohne Reparatur abgeschlossen", "Closed without repair"),
+    "wa_ticket": ("Hallo, hier ist TipTop Service 24. Dein Reparaturauftrag {nr} ({d}): {s}. Den Stand siehst du jederzeit hier: {u}",
+                  "Hi, this is TipTop Service 24. Your repair {nr} ({d}): {s}. You can check the status any time here: {u}"),
+    "wa_ticket_q": ("Hallo TipTop, ich habe eine Frage zu meinem Auftrag {nr}.", "Hi TipTop, I have a question about my repair {nr}."),
     "wd_mail_err": ("Die Bestätigung konnte nicht sofort verschickt werden. Wir senden sie, sobald es geht, und melden uns.",
                     "We couldn't send the confirmation straight away. We'll send it as soon as possible and get in touch."),
 }
@@ -210,12 +239,42 @@ def seed_faq(overwrite: bool = False) -> int:
     return len(rows)
 
 
-def _same_file(asset, src: Path) -> bool:
+def _same_file(asset, data: bytes) -> bool:
     try:
         with asset.image.open("rb") as a:
-            return a.read() == src.read_bytes()
+            return a.read() == data
     except (OSError, ValueError):
         return False
+
+
+FILM_FRAME = (4, 5)  # the desktop hero film is 4:5 (720×900)
+
+
+def _source_bytes(key: str, src: Path) -> bytes:
+    """The file as it goes into the library. The film's first frame is cut to the film's 4:5 shape: the chat shipped
+    it as 720×1280 (the phone film's frame) on 3 Dec 2026; a centre cut matches the desktop film, so the start does
+    not jump."""
+    data = src.read_bytes()
+    if key != "hero-film":
+        return data
+    from io import BytesIO
+
+    from PIL import Image
+
+    im = Image.open(BytesIO(data))
+    w, h = im.size
+    fw, fh = FILM_FRAME
+    if abs(w * fh - h * fw) <= max(w, h) // 100:
+        return data
+    if w * fh < h * fw:  # too tall
+        nh = round(w * fh / fw)
+        box = (0, (h - nh) // 2, w, (h - nh) // 2 + nh)
+    else:
+        nw = round(h * fw / fh)
+        box = ((w - nw) // 2, 0, (w - nw) // 2 + nw, h)
+    out = BytesIO()
+    im.convert("RGB").crop(box).save(out, "JPEG", quality=90, optimize=True)
+    return out.getvalue()
 
 
 def seed_media(log=print, refresh: bool = False) -> int:
@@ -230,7 +289,8 @@ def seed_media(log=print, refresh: bool = False) -> int:
         if not src.is_file():
             continue
         asset = MediaAsset.objects.filter(key=key).first()
-        if asset and (not refresh or _same_file(asset, src)):
+        data = _source_bytes(key, src)
+        if asset and (not refresh or _same_file(asset, data)):
             continue
         alt_de, alt_en = ALT.get(key, ("", ""))
         decorative = key in DECORATIVE or key.startswith(DECORATIVE_PREFIXES) or key in SITE_IMGS
@@ -238,8 +298,7 @@ def seed_media(log=print, refresh: bool = False) -> int:
             asset = MediaAsset(key=key, title=name, alt_de=alt_de, alt_en=alt_en, decorative=decorative,
                                published=decorative or bool(alt_de and alt_en))
         asset.generated = key not in REAL_PHOTOS
-        with src.open("rb") as fh:
-            asset.image.save(f"{key}.jpg", File(fh), save=False)
+        asset.image.save(f"{key}.jpg", ContentFile(data), save=False)
         asset.save()
         n += 1
         log(f"  image {key}: {asset.variants.get('w')}×{asset.variants.get('h')}")

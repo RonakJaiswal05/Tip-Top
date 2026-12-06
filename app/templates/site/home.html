@@ -23,21 +23,13 @@
         </div>
         <h1><span class="l1"><span>{{ T.h1a }}</span><svg class="crack" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" style="--i:0" d="M89 10.5 L81 8.5 L72 9.5 L61 6.5 L50 8 L40 4.5 L29 6 L19 3.5"/><path pathLength="1" style="--i:1" d="M89 10.5 L80 13.5 L71 12.5 L59 15.5 L47 14 L36 17 L23 15.5 L11 18.5"/><path pathLength="1" style="--i:2" d="M89 10.5 L85 6 L79 3 L75 -1.5"/><path pathLength="1" style="--i:3" d="M89 10.5 L93 15 L91 20.5"/><path pathLength="1" style="--i:4" d="M89 10.5 L97 8 L104 9"/><path pathLength="1" style="--i:5" d="M89 10.5 L83 17 L78 21.5"/><path class="thin" pathLength="1" style="--i:6" d="M61 6.5 L57 1.5"/><path class="thin" pathLength="1" style="--i:7" d="M47 14 L44 20"/><path class="thin" pathLength="1" style="--i:8" d="M72 9.5 L69 14.5"/><path class="thin" pathLength="1" style="--i:9" d="M40 4.5 L35 0"/><path class="thin" pathLength="1" style="--i:10" d="M59 15.5 L61 21"/><path class="thin" pathLength="1" style="--i:11" d="M86 9.5 L88 8.5 L91 9 L92 10.5 L90 12 L87 11.5 Z"/></svg></span><span class="l2">{{ T.h1b }}</span></h1>
         <p class="hero-p">{{ T.hero_p }}</p>
-        <p class="pick-l">{{ T.pick }}</p>
-        <div class="devs" id="heroDevs">{% for c in cats %}<button type="button" class="dev" data-hcat="{{ c.key }}" aria-haspopup="dialog" style="--cc:var(--c-{{ c.key }})"><span class="tile">{% ph "cat-"|add:c.key "notag" sizes="tile" eager=True %}</span><b>{{ c.name }}{% ic "right" 2.4 %}</b><small>{{ c.sub }}</small></button>{% endfor %}</div>
         <div class="facts" id="facts">{% for f in T.facts %}<span>{% ic "check" 2.4 %}{{ f }}</span>{% endfor %}</div>
       </div>
       <div class="hero-media" id="heroMedia"{% if hero_video %} data-video="{{ hero_video }}"{% endif %}{% if hero_video_mobile %} data-film-m="{{ hero_video_mobile }}"{% endif %}><div class="hero-frame">{% ph "hero" "notag" sizes="hero" eager=True high=True film=hero_film %}<span class="tag-open" data-open="{{ MAIN_SHOP.key }}"><span class="pulse{% if not main_status.0 %} off{% endif %}"></span>{{ main_status.1 }}</span></div>{% if hero_price %}<span class="stk wait" style="--d:1.3s"><small>{{ T.stk_hero }}</small><b>{{ hero_price }}</b></span>{% endif %}</div>
     </div>
   </section>
 
-  <section class="sec" id="repairs" style="padding-top:0">
-    <div class="wrap">
-      <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.pop_h }}</span></span></h2><p>{{ T.pop_p }}</p></div>
-      <div class="reps" id="rail">{% for r in rail %}<button type="button" class="rep" data-rail="{{ r.key }}" aria-haspopup="dialog"><span class="fr wipe" style="transition-delay:{{ r.delay }}s">{% ph r.img "notag" sizes="rep" %}</span>{% if r.price %}<span class="stk wait" style="--d:{{ r.d }}s;--r:{{ r.r }}deg"><small>{{ T.from }}</small><b>{{ r.price }}</b></span>{% endif %}<span class="rep-cap"><b>{{ r.name }}</b><span class="go2">{% ic "right" 2.2 %}</span></span></button>{% endfor %}</div>
-    </div>
-  </section>
-
+  {# model selection first (client, 6 Dec 2026): brand, then the model in the drawer #}
   <section class="sec fog" id="brands">
     <div class="wrap">
       <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.br_h }}</span></span></h2><p>{{ T.br_p }}</p></div>
@@ -46,18 +38,10 @@
     </div>
   </section>
 
-  {% if pair %}<section class="sec">
+  <section class="sec" id="repairs">
     <div class="wrap">
-      <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.cmp_h }}</span></span></h2><p>{{ T.cmp_p }}</p></div>
-      <div class="cmp" id="cmp" role="group" aria-label="{{ T.cmp_h }}">{% ph pair.before.key "bef notag" sizes="cmp" %}{% ph pair.after.key "after notag" sizes="cmp" %}<span class="lbl b">{{ T.before }}</span><span class="lbl a">{{ T.after }}</span><span class="bar"></span><span class="knob" role="slider" tabindex="0" aria-label="{{ T.cmp_h }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">{% ic "lr" 2.2 %}</span></div>
-    </div>
-  </section>{% endif %}
-
-  <section class="wks" id="workshop">
-    <div class="wrap">
-      <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.lab_h }}</span></span></h2><p>{{ T.lab_p }}</p></div>
-      <div class="lgrid" id="labTrack">{% for c in lab %}<article class="lcard"><div class="fr wipe">{% ph c.img "notag" sizes="lcard" %}</div><h3>{% if c.repair %}<button type="button" class="lcard-go" data-lab="{{ c.repair }}" aria-haspopup="dialog">{{ c.title }}</button>{% else %}{{ c.title }}{% endif %}</h3><p>{{ c.text }}</p></article>{% endfor %}</div>
-      <p class="lab-note" id="labNote">{{ lab_note_html }}</p>
+      <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.pop_h }}</span></span></h2><p>{{ T.pop_p }}</p></div>
+      <div class="reps" id="rail">{% for r in rail %}<button type="button" class="rep" data-rail="{{ r.key }}" aria-haspopup="dialog"><span class="fr wipe" style="transition-delay:{{ r.delay }}s">{% if r.img %}{% ph r.img "notag" sizes="rep" %}{% else %}<span class="icon-tile">{% ic r.icon 1.2 %}</span>{% endif %}</span>{% if r.price %}<span class="stk wait" style="--d:{{ r.d }}s;--r:{{ r.r }}deg">{% if not r.fix %}<small>{{ T.from }}</small>{% endif %}<b>{{ r.price }}</b></span>{% endif %}<span class="rep-cap"><b>{{ r.name }}</b><span class="go2">{% ic "right" 2.2 %}</span></span></button>{% endfor %}</div>
     </div>
   </section>
 
@@ -86,6 +70,21 @@
         </form>
         <ul class="ticks" id="sellTicks">{% for x in T.sell_ticks %}<li>{% ic "check" 2.4 %}<span>{{ x }}</span></li>{% endfor %}</ul>
       </div>
+    </div>
+  </section>
+
+  {% if pair %}<section class="sec">
+    <div class="wrap">
+      <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.cmp_h }}</span></span></h2><p>{{ T.cmp_p }}</p></div>
+      <div class="cmp" id="cmp" role="group" aria-label="{{ T.cmp_h }}">{% ph pair.before.key "bef notag" sizes="cmp" %}{% ph pair.after.key "after notag" sizes="cmp" %}<span class="lbl b">{{ T.before }}</span><span class="lbl a">{{ T.after }}</span><span class="bar"></span><span class="knob" role="slider" tabindex="0" aria-label="{{ T.cmp_h }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">{% ic "lr" 2.2 %}</span></div>
+    </div>
+  </section>{% endif %}
+
+  <section class="wks" id="workshop">
+    <div class="wrap">
+      <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.lab_h }}</span></span></h2><p>{{ T.lab_p }}</p></div>
+      <div class="lgrid" id="labTrack">{% for c in lab %}<article class="lcard"><div class="fr wipe">{% ph c.img "notag" sizes="lcard" %}</div><h3>{% if c.repair %}<button type="button" class="lcard-go" data-lab="{{ c.repair }}" aria-haspopup="dialog">{{ c.title }}</button>{% else %}{{ c.title }}{% endif %}</h3><p>{{ c.text }}</p></article>{% endfor %}</div>
+      <p class="lab-note" id="labNote">{{ lab_note_html }}</p>
     </div>
   </section>
 

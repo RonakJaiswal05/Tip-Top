@@ -1141,3 +1141,58 @@ html.noscroll{overflow:hidden}
 
 /* The shop-card fix at 320-380 px and the footer-hours rules were moved into the prototype on 27 Nov 2026
    (patch_nov27.py), so they now arrive with the prototype CSS. */
+
+/* 6 Dec 2026: the diagnosis is a card in the home repair rail; it has no photo, so it gets an icon tile in the phone
+   colour (same idea as the calculator's tiles for repairs without a photo) */
+.rep .fr .icon-tile{position:absolute;inset:0;display:grid;place-items:center;background:var(--t-phone);color:var(--c-phone);font-size:clamp(72px,9vw,120px)}
+
+/* Repair status page /de/status/ (client, 6 Dec 2026) */
+.tk-wrap{max-width:760px}
+.tkv h1{font-size:clamp(40px,5vw,72px)}
+.tk-lead{color:var(--muted);margin-top:16px;max-width:52ch}
+.tk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.tk-row .inp{text-transform:uppercase;letter-spacing:.04em;font-weight:650}
+.tk-row .inp::placeholder{text-transform:none;letter-spacing:0;font-weight:400}
+.tk-row .btn{height:52px;padding:0 22px}
+.tk-form .err{min-height:0}
+.tk-card{margin-top:22px;padding:clamp(20px,3vw,30px);border:1.5px solid var(--line);border-radius:20px;background:#fff}
+.tk-nr{color:var(--muted);font-size:14px}.tk-nr b{color:var(--ink);letter-spacing:.03em}
+.tk-card h2{margin-top:4px;font-size:clamp(26px,3vw,36px);font-stretch:112%;font-weight:800;line-height:1.05}
+.tk-rep{margin-top:6px;color:var(--ink-2);font-weight:600}
+.tk-steps{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:0}
+.tk-steps li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding-bottom:18px}
+.tk-steps li:last-child{padding-bottom:0}
+.tk-steps li::before{content:"";position:absolute;left:13px;top:28px;bottom:2px;width:2px;background:var(--line)}
+.tk-steps li:last-child::before{display:none}
+.tk-steps li.done::before{background:var(--cobalt)}
+.tk-steps .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;display:grid;place-items:center;color:#fff;font-size:15px}
+.tk-steps li.done .dot{background:var(--cobalt);border-color:var(--cobalt)}
+.tk-steps li.cur .dot{border:7px solid var(--cobalt);background:var(--lemon)}
+.tk-steps .tx{display:grid;gap:1px;padding-top:3px}
+.tk-steps .tx b{font-weight:650;color:var(--muted)}
+.tk-steps li.done .tx b{color:var(--ink-2)}
+.tk-steps li.cur .tx b{color:var(--ink);font-weight:800;font-size:18px}
+.tk-steps .tx small{color:var(--muted);font-size:13px}
+.tk-note,.tk-pick{margin-top:20px;padding:14px 16px;border-radius:14px;background:var(--t-phone)}
+.tk-note p,.tk-pick p{margin-top:4px}
+.tk-pick{background:#FFF7CC}
+.tk-pick .hours{margin-top:8px}
+.tk-upd{margin-top:18px;font-size:13px;color:var(--muted)}
+.tk-help{margin-top:30px}
+.tk-help>p{font-weight:700}
+@media(max-width:420px){.tk-row{grid-template-columns:minmax(0,1fr)}.tk-row .btn{width:100%}}
+
+/* 6 Dec 2026 (client): the brand chips in the calculator's model step scrolled sideways, which a mouse can only do
+   with Shift + wheel. With a mouse they now wrap onto several lines; touch screens keep the swipe row. */
+@media (hover:hover) and (pointer:fine){.brands{flex-wrap:wrap;overflow-x:visible;padding-bottom:0}}
+
+/* Header links (6 Dec 2026, "Reparaturstatus" added): tighter between 901 and 1279 px so logo, six links, language,
+   phone number and button fit in one row; the status link shows in the header from 1024 px (below that it is in the
+   menu and the footer). The prototype's five links were already ~50 px too wide at 901 px. */
+@media (min-width:901px) and (max-width:1279px){
+  .nav-links a{padding:10px 8px;font-size:14px}
+  .nav-links a::after{left:8px;right:8px}
+}
+@media (min-width:901px) and (max-width:1023.98px){.nav-links .nl-st{display:none}}
+/* "Reparaturstatus" is one long word: smaller on narrow phones so it is never cut off (320 px) */
+@media (max-width:600px){.tkv h1{font-size:clamp(30px,10vw,40px)}}

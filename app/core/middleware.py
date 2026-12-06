@@ -38,10 +38,18 @@ def _csp(request) -> str:
         script += ["https://www.googletagmanager.com", "https://connect.facebook.net"]
         connect += ["https://www.google-analytics.com", "https://www.facebook.com"]
         img += ["https://www.facebook.com", "https://googleads.g.doubleclick.net"]
+    # the shop map (Google Maps) is the only frame by default, and it loads only after a click on "Karte laden"
+    frame = ["https://www.google.com", "https://maps.google.com"]
+    if s.adsense_on:  # Google AdSense hosts (Google's own list for publishers who use a CSP)
+        g = ["https://pagead2.googlesyndication.com", "https://*.googlesyndication.com", "https://*.adtrafficquality.google",
+             "https://adservice.google.com", "https://www.googletagservices.com", "https://*.doubleclick.net"]
+        script += g
+        connect += g
+        img += g + ["https://*.google.com", "https://*.gstatic.com"]
+        frame += ["https://*.googlesyndication.com", "https://*.doubleclick.net", "https://*.adtrafficquality.google"]
     return (f"default-src 'self'; script-src {' '.join(script)}; style-src 'self' 'unsafe-inline'; "
             f"img-src {' '.join(img)}; connect-src {' '.join(connect)}; font-src 'self'; frame-ancestors 'none'; "
-            # the shop map (Google Maps) is the only frame, and it loads only after a click on "Karte laden"
-            "frame-src https://www.google.com https://maps.google.com; "
+            f"frame-src {' '.join(frame)}; "
             "form-action 'self'; base-uri 'self'; object-src 'none'")
 
 
@@ -80,7 +88,7 @@ class StaffSessionMiddleware:
         return self.get_response(request)
 
 
-EXEMPT_PREFIXES = ("/admin/", "/static/", "/media/", "/api/consent", "/robots.txt", "/sitemap.xml", "/healthz")
+EXEMPT_PREFIXES = ("/admin/", "/static/", "/media/", "/api/consent", "/robots.txt", "/ads.txt", "/sitemap.xml", "/healthz")
 
 
 class MaintenanceMiddleware:

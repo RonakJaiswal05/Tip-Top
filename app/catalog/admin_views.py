@@ -82,8 +82,10 @@ def price_editor(request):
             tiers = [Tier.PREMIUM, Tier.ORIGINAL] if r.has_tiers else [Tier.STANDARD]
             for tier in tiers:
                 p = current.get((r.id, tier))
+                off = (tier == Tier.PREMIUM and not model.offer_premium) or (tier == Tier.ORIGINAL and not model.offer_original)
+                label = "" if tier == Tier.STANDARD else Tier(tier).label + (" (bei diesem Gerät ausgeschaltet)" if off else "")
                 rows.append({
-                    "repair": r, "tier": tier, "tier_label": "" if tier == Tier.STANDARD else Tier(tier).label, "p": p,
+                    "repair": r, "tier": tier, "tier_label": label, "p": p,
                     "field": f"p_{r.id}_{tier}", "from_field": f"f_{r.id}_{tier}",
                     "placeholder": base.get((r.id, tier)) if r.fixed_price else "", "fixed": r.fixed_price,
                 })
@@ -186,8 +188,12 @@ def price_grid(request):
         for r, tier in cols:
             p = current.get((m.id, r.id, tier))
             label = f"{m.name}: {r.name_de}" + ("" if tier == Tier.STANDARD else f" ({Tier(tier).label})")
+            # a part switched off on the device (6 Dec 2026): the price stays editable but the website doesn't show it
+            off = (tier == Tier.PREMIUM and not m.offer_premium) or (tier == Tier.ORIGINAL and not m.offer_original)
+            src = p.get_source_display() if p else ""
             cells.append({"ok": r.key in have, "name": f"p_{m.id}_{r.id}_{tier}", "value": p.amount if p else None,
-                          "from": bool(p and p.is_from), "src": p.get_source_display() if p else "", "label": label})
+                          "from": bool(p and p.is_from), "off": off,
+                          "src": "Bei diesem Gerät ausgeschaltet, wird nicht angezeigt" if off else src, "label": label})
         rows.append({"m": m, "cells": cells})
     heads = [{"r": r, "tier": "" if t == Tier.STANDARD else Tier(t).label} for r, t in cols]
     return render(request, "admin/catalog/price_grid.html", _ctx(

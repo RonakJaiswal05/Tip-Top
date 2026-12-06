@@ -1,8 +1,8 @@
 # Blocked and open items
 
 Running list kept during the build. "Client" items are the open questions from CLAUDE.md; "Ronak" items are
-decisions or access only Ronak can give. Last updated: 27 Nov 2026 (late evening), after porting the call with the
-owner of 27 Nov and the story film.
+decisions or access only Ronak can give. Last updated: 6 Dec 2026, after the client's lists of 6 Dec (repair
+tickets, parts per device, SEO, AdSense, layout, repair order, images) and the workshop film v2.
 
 ## Needs the client
 
@@ -21,6 +21,9 @@ owner of 27 Nov and the story film.
 | 11 | AI provider for the chatbot (and its privacy text) | Chatbot can't be built without it | Not built. Live status via the WhatsApp Business API is dropped (owner, 27 Nov); the inbox has one-tap WhatsApp status buttons instead |
 | 13 | The client's own Ankaufvertrag template | The SOW says the counter contract follows it | The admin's purchase contract PDF uses our own draft until the template arrives |
 | 14 | Lawyer's review of the new privacy section "Karte von Google Maps (erst nach Klick)" | Part of the legal review before launch | Live on the site as drafted by the chat |
+| 15 | Google AdSense: yes or no, and the publisher ID (`ca-pub-…`) | Ads on a repair shop's site can show competitors and slow the page; the privacy policy and cookie policy need an AdSense section first (lawyer) | Panel built (Settings → Google AdSense), switched off. When on, ads load only after "Marketing" consent; `/ads.txt` is generated |
+| 16 | Lawyer's review: a privacy section for repair tickets and the status page | New processing: ticket data (device, repair, price, name, phone) and a public page that shows the device and status to anyone with the number | Built, legal texts not changed (needs your OK and the lawyer). The page shows no name or phone, is not indexed, rate-limited, gone 30 days after pickup |
+| 17 | Real photos per brand (e.g. Google Pixel) and an iPhone 16 Pro Max photo for "Backcover" | Client asked for model-specific pictures | Mechanism built (a photo named `google-display` etc. shows for that brand's phones); the pictures themselves are requested from the chat (CLAUDE.md) or the client |
 | 12 | Legal placeholders: shipping partner, mail-in flat fee, storage period and fee, data protection officer, BFSG exemption | Privacy policy, AGB, accessibility statement | Yellow placeholders; every legal page shows the "have it checked by a lawyer" note |
 
 ## Needs Ronak
@@ -61,6 +64,27 @@ owner of 27 Nov and the story film.
   removed as before. The seed adds a new version only on top of a version it wrote itself; anything edited or
   approved in the admin stays.
 - Shopify redirects: products for models now in the catalogue (e.g. Huawei P30 lite) go to the model page.
+- Client lists of 6 Dec 2026:
+  - Repair order on every device: display, battery, charging port, then "Fehlerdiagnose" (now in every model's list,
+    also where the prototype had none), then the rest. A device without one of the first three moves the diagnosis
+    up (Xbox controller: no battery). The calculator's big cards follow the same order.
+  - Premium/Original per device: two switches on the device ("Premium-Teil angeboten", "Original-Teil angeboten");
+    a repair with one part left shows one price, labelled with that part.
+  - Repair tickets: numbers like `TT-K7M-4QP` (24 letters and digits that cannot be mixed up: no 0/O, 1/I/L, 2/Z, 5/S, 8/B), created from a request or by hand, printable A6
+    receipt with a QR code, status history, WhatsApp message with the status link. The public page `/de/status/`
+    shows device, repair, agreed price, steps with dates and an optional note, never a name or phone number;
+    30 lookups per hour per IP, noindex, no referrer, hidden 30 days after pickup.
+  - Home order: hero, brand cabinet ("Modell auswählen"), repairs, sell your device, before/after, workshop, shop,
+    FAQ. The four device tiles under the search bar are gone. Brand chips in the calculator wrap into rows on
+    computers (no Shift+scroll needed); phones still swipe.
+  - Header: "Reparaturstatus" in the menu, footer and header; in the header from 1024 px (links slightly tighter
+    between 901 and 1279 px; the prototype's five links were already ~50 px too wide at 901 px).
+  - Images: four sizes per photo (400, 760, 1100, 1600 px) in AVIF, WebP and JPEG; small cards and 3× phones no
+    longer load the 1600 px file, and the calculator's side photo is not downloaded on phones (where it's hidden).
+    `manage.py make_variants` creates missing sizes and runs on every deploy.
+  - SEO settings: home title and description (DE/EN), Search Console verification tag (home page only), share image.
+- Workshop film v2 (3 Dec): the chat's `hero-film.jpg` is 720×1280 (the phone film's first frame); the seed crops it
+  to 4:5 so it matches the desktop film's first frame.
 
 ## Not done yet
 

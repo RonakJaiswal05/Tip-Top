@@ -61,8 +61,9 @@ def home(request):
         p = min_price(snap, "phone", k)
         rep = snap["rep"][k]
         rail.append({
-            "key": k, "img": repair_photo(snap, "phone", "Apple", k) or rep["img"] or "rep-display",
-            "name": repair_name(snap, k, "phone", lang),
+            # no photo (the diagnosis since 6 Dec 2026): an icon tile in the phone colour, never another repair's photo
+            "key": k, "img": repair_photo(snap, "phone", "Apple", k) or rep["img"], "icon": rep["icon"] or k,
+            "name": repair_name(snap, k, "phone", lang), "fix": rep["fix"] and not rep["from"],
             "price": fmt_eur(p, lang) if p is not None else "", "delay": f"{(i % 3) * .08:g}",
             "d": f"{.45 + (i % 3) * .12:.2f}", "r": REP_ROT[i % len(REP_ROT)],
         })
@@ -99,6 +100,9 @@ def home(request):
         "film_media": FILM_MEDIA, "film_media_not": f"not all and {FILM_MEDIA}",
         "photo_max": settings.OFFER_PHOTO_MAX,
         "page_title": "",
+        # Settings → Google-Suche (6 Dec 2026); empty = the defaults in base.html
+        "seo_title": getattr(S, f"seo_title_{lang}", ""), "seo_description": getattr(S, f"seo_description_{lang}", ""),
+        "site_verification": S.google_site_verification,
         "ld_json": dump([local_business(sh, S, lang) for sh in ctx["SHOPS"]] + ([faq_page(faq)] if faq else [])),
     })
     return render(request, "site/home.html", ctx)
@@ -124,8 +128,19 @@ def healthz(request):
     return HttpResponse("ok", content_type="text/plain")
 
 
+def ads_txt(request):
+    """/ads.txt for Google AdSense: names the shop's publisher ID as the only seller of its ad space (6 Dec 2026)."""
+    from django.http import Http404
+
+    S = SiteSettings.load()
+    if not S.adsense_client:
+        raise Http404
+    pub = S.adsense_client.removeprefix("ca-")
+    return HttpResponse(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", content_type="text/plain")
+
+
 def robots(request):
-    lines = ["User-agent: *", "Disallow: /admin/", "Disallow: /api/"]
+    lines = ["User-agent: *", "Disallow: /admin/", "Disallow: /api/", "Disallow: /de/status/", "Disallow: /en/status/"]
     if getattr(settings, "ENVIRONMENT", "") != "production":
         lines = ["User-agent: *", "Disallow: /"]
     lines.append(f"Sitemap: {settings.SITE_URL}/sitemap.xml")

@@ -7,7 +7,7 @@ from django.test import Client
 
 from catalog.models import DeviceModel, Price, PriceSource, RepairType, starting_price
 from catalog.seed import load
-from catalog.services import fmt_eur, is_from, min_price, price, services_for, snapshot
+from catalog.services import fmt_eur, is_from, min_price, price, prioritise, services_for, snapshot
 
 from .base import SeededTestCase
 
@@ -28,7 +28,11 @@ class PriceAccuracyTests(SeededTestCase):
         checked = 0
         for e in expected:
             m = by_key[(e["cat"], e["brand"], e["name"])]
-            self.assertEqual(services_for(snap, m), e["services"], m["slug"])
+            # client, 6 Dec 2026: display, battery, charging port, diagnosis first; the diagnosis in every list
+            # (a repair the model can't have takes its place out of the list, so the diagnosis can move up one)
+            keys = services_for(snap, m)
+            self.assertIn("diagnosis", keys, m["slug"])
+            self.assertEqual([k for k in keys if k != "diagnosis"], prioritise(e["services"], diagnosis=False), m["slug"])
             for key, v in e["prices"].items():
                 if isinstance(v, list):
                     self.assertEqual(price(snap, m, key, "p"), v[0], f"{m['slug']} {key} premium")
@@ -98,7 +102,8 @@ class PriceAccuracyTests(SeededTestCase):
     def test_console_lists_by_type(self):
         snap = snapshot()
         pad = next(x for x in snap["models"] if x["name"] == "DualSense controller")
-        self.assertEqual(services_for(snap, pad), ["tmr", "cport", "battery", "buttons", "water"])  # one joystick repair (27 Nov)
+        # one joystick repair (27 Nov); battery and charging port first, diagnosis fourth (6 Dec)
+        self.assertEqual(services_for(snap, pad), ["battery", "cport", "tmr", "diagnosis", "buttons", "water"])
         ps5 = next(x for x in snap["models"] if x["name"] == "PlayStation 5")
         self.assertIn("tmr", services_for(snap, ps5))  # owner, 25 Nov 2026: sticks on the console page too
 

@@ -17,7 +17,7 @@
 
   <section class="sec" id="prices" style="padding-top:0">
     <div class="wrap">
-      <div class="head"><h2 data-rv><span class="rv-line"><span>{% t "mp_prices" m=name %}</span></span></h2><p>{{ T.tier_p }}: {{ T.tier_p_s }} {{ T.tier_o }}: {{ T.tier_o_s }}</p></div>
+      <div class="head"><h2 data-rv><span class="rv-line"><span>{% t "mp_prices" m=name %}</span></span></h2>{% if tier_notes %}<p>{% for l, d in tier_notes %}{{ l }}: {{ d }}{% if not forloop.last %} {% endif %}{% endfor %}</p>{% endif %}</div>
       <div class="lines mp-lines">{% for r in rows %}<div class="line"><span class="n">{{ r.name }}{% if r.tier_label %} <span class="mp-tier">({{ r.tier_label }})</span>{% endif %}</span><span class="p">{{ r.label }}</span><a class="lk" href="#{{ hash }}={{ m.slug }}/{{ r.key }}{% if r.tier == 'o' %}:o{% endif %}" data-open-builder data-model="{{ m.slug }}" data-repair="{{ r.key }}" data-tier="{{ r.tier }}" aria-label="{{ T.mp_book }}: {{ r.name }}{% if r.tier_label %} ({{ r.tier_label }}){% endif %}">{{ T.mp_book }}</a></div>{% endfor %}</div>
       <p class="vat">{{ T.vat }}</p>
     </div>

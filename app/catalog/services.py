@@ -6,7 +6,7 @@ from pathlib import Path
 from core.cache import cached
 
 from .models import (
-    BuybackPrice, CabinetDrawer, Category, CategoryPrice, DeviceModel, FeaturedRepair, Price, RepairName, RepairOption, RepairType, Tier,
+    Brand, BuybackPrice, CabinetDrawer, Category, CategoryPrice, DeviceModel, FeaturedRepair, Price, RepairName, RepairOption, RepairType, Tier,
 )
 
 TIER_CODE = {Tier.PREMIUM: "p", Tier.ORIGINAL: "o", Tier.STANDARD: ""}
@@ -67,6 +67,8 @@ def build() -> dict:
             row["no"] = sorted(excluded[m.id])
         if m.id in extra:
             row["add"] = extra[m.id]  # repairs this model gets on top of its category's list (admin: "Zusätzlich")
+        if m.only_tier():
+            row["tr"] = m.only_tier()  # only one of Premium / Original offered (admin switches, 6 Dec 2026)
         models.append(row)
     active_ids = {m["id"] for m in models}
     prices, froms = {}, {}
@@ -122,15 +124,27 @@ REPAIR_PHOTO_KEYS = {
 
 
 def repair_photos() -> dict:
+    """Repair photos per group. Phones of a brand can have their own set (client, 6 Dec 2026: "a Pixel should show a
+    Pixel"): a published picture named "<brand>-<repair>" in the media library, e.g. "google-display" or
+    "samsung-back", is shown for that brand's phones instead of the general one ("brand:Google" groups)."""
     from content.models import MediaAsset
 
     have = set(MediaAsset.objects.filter(published=True).exclude(image="").values_list("key", flat=True))
-    return {group: {k: v for k, v in m.items() if v in have} for group, m in REPAIR_PHOTO_KEYS.items()}
+    out = {group: {k: v for k, v in m.items() if v in have} for group, m in REPAIR_PHOTO_KEYS.items()}
+    keys = set(RepairType.objects.values_list("key", flat=True))
+    for name, slug in Brand.objects.filter(models__category__key="phone").distinct().values_list("name", "slug"):
+        own = {k: f"{slug}-{k}" for k in sorted(keys) if f"{slug}-{k}" in have}
+        if own:
+            out[f"brand:{name}"] = own
+    return out
 
 
 def repair_photo(snap: dict, cat: str, brand: str, key: str) -> str | None:
+    rimg = snap.get("rimg", {})
+    if cat == "phone" and key in rimg.get(f"brand:{brand}", {}):
+        return rimg[f"brand:{brand}"][key]
     group = "phone_apple" if cat == "phone" and brand == "Apple" else cat
-    return snap.get("rimg", {}).get(group, {}).get(key)
+    return rimg.get(group, {}).get(key)
 
 
 def drawer_row(d: CabinetDrawer) -> dict:
@@ -153,9 +167,27 @@ def snapshot() -> dict:
 
 # ---------- rules (same as the prototype) ----------
 
+# Client, 6 Dec 2026: the most asked-for repairs first, in this order, and the diagnosis in every device's menu.
+# Charging port is "port" on phones, tablets and laptops and "cport" on handhelds and controllers. The diagnosis is
+# always the fourth entry, also where a device has none of the first three (a PS5 keeps HDMI, sticks, fan first).
+PRIORITY = ("display", "battery", "port", "cport")
+DIAGNOSIS_AT = 3
+
+
+def prioritise(keys: list[str], diagnosis: bool = True) -> list[str]:
+    """Repair keys in calculator order: display, battery, charging port, diagnosis, then the rest as they were."""
+    first = [k for k in PRIORITY if k in keys]
+    rest = [k for k in keys if k not in first and k != "diagnosis"]
+    out = first + rest
+    if diagnosis:
+        out.insert(min(DIAGNOSIS_AT, len(out)), "diagnosis")
+    return out
+
+
 def model_repairs(model: DeviceModel, with_diagnosis: bool = True) -> list[RepairType]:
     """Repairs a saved model gets (database version of services_for): its category's list, the console type's list
-    for consoles, Face ID / headphone jack only where fitted, plus the diagnosis."""
+    for consoles, Face ID / headphone jack only where fitted. The diagnosis is in every list since 6 Dec 2026; it is
+    added here only if a list lacks it and the model doesn't exclude it."""
     opts = RepairOption.objects.filter(category=model.category).select_related("repair").order_by("order")
     opts = opts.filter(console_type=model.console_type if model.category.key == "console" else "")
     excluded = set(model.excluded_repairs.values_list("key", flat=True)) if model.pk else set()
@@ -169,10 +201,12 @@ def model_repairs(model: DeviceModel, with_diagnosis: bool = True) -> list[Repai
     if model.pk:
         have = {r.key for r in out}
         out += [r for r in model.extra_repairs.order_by("order") if r.key not in have and r.key != "diagnosis"]
-    if with_diagnosis and all(r.key != "diagnosis" for r in out):
+    if not with_diagnosis:  # the admin's price tools: the diagnosis has one price for all devices
+        return [r for r in out if r.key != "diagnosis"]
+    if "diagnosis" not in excluded and all(r.key != "diagnosis" for r in out):
         d = RepairType.objects.filter(key="diagnosis").first()
         if d:
-            out.append(d)
+            out.insert(min(DIAGNOSIS_AT, len(out)), d)
     return out
 
 
@@ -203,9 +237,25 @@ def _fits(requires: str, face_id: bool, touch_id: bool, jack: bool) -> bool:
                 or (requires == "jack" and not jack))
 
 
+def tiers_of(snap: dict, m: dict | None, key: str) -> list[str]:
+    """The parts offered for a repair on a model: [] for single-price repairs, ['p', 'o'], or just one of them when
+    the device offers only Premium or only Original (admin switches on the device)."""
+    r = snap["rep"].get(key)
+    if not (r and r["tiers"]):
+        return []
+    return [m["tr"]] if m and m.get("tr") else ["p", "o"]
+
+
+def tier_of(snap: dict, m: dict | None, key: str, tier: str = "p") -> str:
+    """The tier actually used: the one asked for if the device offers it, otherwise the one it offers."""
+    ts = tiers_of(snap, m, key)
+    return "" if not ts else tier if tier in ts else ts[0]
+
+
 def price(snap: dict, m: dict | None, key: str, tier: str = "p", cat: str | None = None):
     """Price for a repair on a model; tier is 'p' or 'o' for repairs with two parts. None means 'on request'."""
     cat = m["cat"] if m else cat
+    tier = tier_of(snap, m, key, tier) or tier
     if m:
         v = snap["prices"].get(str(m["id"]), {}).get(key)
         if v is not None:
@@ -237,7 +287,7 @@ def min_price(snap: dict, cat: str, key: str):
         if m["cat"] != cat or key not in services_for(snap, m):
             continue
         if snap["rep"][key]["tiers"]:
-            vals = [x for x in (price(snap, m, key, "p"), price(snap, m, key, "o")) if x is not None]
+            vals = [x for x in (price(snap, m, key, t) for t in tiers_of(snap, m, key)) if x is not None]
             v = min(vals) if vals else None
         else:
             v = price(snap, m, key)

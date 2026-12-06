@@ -1,6 +1,6 @@
 # TipTop Admin: Kurzanleitung
 
-Für Mostafa Khodr und das Team. Stand: 27. November 2026. Der Admin ist unter `/admin/` der Website erreichbar
+Für Mostafa Khodr und das Team. Stand: 6. Dezember 2026. Der Admin ist unter `/admin/` der Website erreichbar
 (bis zum Livegang nur auf dem Entwicklungsrechner).
 
 ## Anmelden
@@ -27,6 +27,27 @@ Ankauf mit Fotos und Widerrufe. Neue Anfragen stehen oben.
 - **Ankauf mit Fotos:** Die Fotos sehen Sie in der Anfrage. Sie werden nach 30 Tagen automatisch gelöscht, wenn
   kein Ankaufvertrag dazu angelegt wird.
 
+## Reparaturaufträge und Reparaturstatus
+
+Wenn ein Kunde sein Gerät abgibt, legen Sie einen **Reparaturauftrag** an. Der Kunde bekommt eine Auftragsnummer
+(z. B. `TT-K7M-4QP`) und kann den Stand jederzeit auf der Website unter **Reparaturstatus** nachsehen (Link im Menü
+und im Footer, Adresse `/de/status/`).
+
+- **Anlegen:** **Anfragen und Ankauf → Reparaturaufträge → hinzufügen**, oder bei einer Anfrage den Knopf
+  „Reparaturauftrag anlegen“ (dann sind Gerät, Reparatur, Name und Telefon schon ausgefüllt). Preis eintragen, wenn
+  er vereinbart ist.
+- **Abholschein drucken:** im Auftrag der Knopf „Abholschein drucken“. Darauf stehen Auftragsnummer, Gerät, Reparatur,
+  Preis und ein QR-Code zur Statusseite (Format A6).
+- **Status ändern:** Auftrag öffnen, Status wählen (Angenommen, Diagnose läuft, Wartet auf Ersatzteil, In Reparatur,
+  Abholbereit, Abgeholt, Ohne Reparatur abgeschlossen), speichern. Mehrere auf einmal: in der Liste anhaken, oben
+  eine Aktion wählen. Jede Änderung steht mit Uhrzeit im Statusverlauf und auf der Statusseite.
+- **Kunden informieren:** der grüne WhatsApp-Knopf in der Liste öffnet WhatsApp mit Auftragsnummer, aktuellem
+  Status und dem Link zur Statusseite. Sie tippen nur noch auf Senden.
+- **„Nachricht an den Kunden“** erscheint auf der Statusseite (z. B. „Ersatzteil kommt am Dienstag“). Name,
+  Telefonnummer und interne Notizen sieht der Kunde nie.
+- 30 Tage nach „Abgeholt“ ist der Auftrag auf der Website nicht mehr abrufbar; im Admin bleibt er.
+- Die Startseite des Admins zeigt, wie viele Geräte gerade in Reparatur und wie viele abholbereit sind.
+
 ## Preise
 
 - **Preisliste (alle Modelle auf einen Blick):** **Katalog und Preise → Preise → Preisliste (Tabelle)**. Geräteart
@@ -51,6 +72,12 @@ Ankauf mit Fotos und Widerrufe. Neue Anfragen stehen oben.
     Gerät hinzu.
   - Beim Speichern werden Startpreise aus der Preisstufe berechnet; danach in der Preisliste anpassen. Das Gerät
     hat sofort eine eigene Seite auf der Website.
+- **Premium und Original je Gerät:** Schalter „Premium-Teil angeboten“ und „Original-Teil angeboten“. Wenn es für
+  ein Gerät zum Beispiel kein Originaldisplay gibt, „Original-Teil angeboten“ ausschalten: Rechner und Modellseite
+  zeigen dann nur den Premium-Preis. Mindestens eins muss an bleiben. In der Preisliste sind ausgeschaltete Preise
+  durchgestrichen.
+- **Reihenfolge der Reparaturen:** Display, Akku und Ladebuchse stehen bei jedem Gerät oben, danach die
+  Fehlerdiagnose, dann der Rest. Die Fehlerdiagnose ist bei jedem Gerät dabei.
 - **Gerät ausblenden:** „Aktiv“ ausschalten (Historie bleibt). **Gerät löschen:** Gerät öffnen, unten „Löschen“
   (nur Inhaber). Dabei werden seine Preise mit gelöscht.
 
@@ -74,15 +101,35 @@ Ankauf mit Fotos und Widerrufe. Neue Anfragen stehen oben.
 ## Fotos und Film
 
 - **Fotos:** **Inhalte und Medien → Mediathek**. Ein Foto ersetzen: Eintrag öffnen (z. B. `shop-moabit`, `rep-display`,
-  `before`), neues Bild hochladen, speichern. Die Website erzeugt Handy- und Desktopgrößen selbst. Bitte bei
-  echten Fotos „KI-generiert“ ausschalten.
+  `before`), neues Bild hochladen, speichern. Die Website erzeugt vier Größen selbst (400 bis 1600 Pixel breit, als
+  AVIF, WebP und JPEG), jedes Handy lädt nur die Größe, die es braucht. Bitte bei echten Fotos „KI-generiert“
+  ausschalten.
+- **Reparaturfotos je Marke:** iPhones zeigen die `rep-…`-Fotos, alle anderen Handys die `and-…`-Fotos. Eine Marke
+  kann eigene Fotos bekommen: neues Bild mit dem Schlüssel `<marke>-<reparatur>` hochladen, z. B. `google-display`,
+  `google-back`, `samsung-battery`. Dann sehen alle Handys dieser Marke dieses Foto, die übrigen Reparaturen behalten
+  das allgemeine.
 - **Film:** **Website und Einstellungen → Einstellungen**: „Video im Kopfbereich“ (4:5, stumm, für Computer) und „Film für Handys und
   Tablets“ (9:16 mit Ton, hinter dem Knopf „Film ansehen“). Wenn Sie den Computer-Film austauschen, bitte auch das
   erste Bild ersetzen (Mediathek, Eintrag `hero-film`), sonst springt das Bild beim Start.
 
+## Google-Suche und Werbung
+
+**Website und Einstellungen → Einstellungen**
+
+- **Google-Suche (SEO):** Titel und Beschreibung der Startseite in den Google-Ergebnissen (Deutsch und Englisch),
+  der Bestätigungscode der Google Search Console und das Bild, das beim Teilen eines Links erscheint. Leer lassen =
+  die Standardtexte. Die Modellseiten haben eigene Titel („iPhone 13 Reparatur in Berlin“); die Sitemap mit allen
+  Seiten erzeugt die Website selbst.
+- **Google AdSense:** ist aus. Einschalten erst, wenn Sie sich dafür entschieden haben und Datenschutzerklärung und
+  Cookie-Richtlinie (Anwalt) ergänzt sind. Dann Ihre Publisher-ID (`ca-pub-…`) eintragen. Die Anzeigen laden nur bei
+  Besuchern, die im Cookie-Banner „Marketing“ zustimmen; die Datei `ads.txt` erzeugt die Website selbst.
+
 ## Texte, Öffnungszeiten, Rechtstexte
 
-- **Inhalte und Medien → Seitentexte:** alle Texte der Website in Deutsch und Englisch.
+- **Inhalte und Medien → Seitentexte:** alle Texte der Website in Deutsch und Englisch (auch die der Statusseite,
+  Schlüssel `st_…`, und die WhatsApp-Nachricht zum Auftrag, `wa_ticket`).
+- **Geschäftsdaten:** Name des Geschäfts, Inhaber und USt-IdNr. unter **Einstellungen → Geschäft**; sie stehen im
+  Footer, im Impressum, in den E-Mails und auf dem Abholschein.
 - **Filialen und Öffnungszeiten** (gleichnamiger Bereich): normale Zeiten, Sonderöffnungszeiten (z. B. Heiligabend) und Feiertage. Die
   Anzeige „Jetzt geöffnet“ richtet sich danach.
 - **Rechtstexte und Einwilligungen → Rechtstexte:** bitte nur nach Rücksprache mit Ihrem Anwalt ändern. Jede Fassung wird gespeichert.

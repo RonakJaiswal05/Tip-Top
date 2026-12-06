@@ -169,7 +169,7 @@ class RequestAdmin(RoleAdminMixin, admin.ModelAdmin):
     search_fields = ["name", "phone", "email", "device", "repairs_text", "problem", "notes", "withdrawal__reference"]
     date_hierarchy = "created_at"
     list_per_page = 50
-    actions = [_set_status(s) for s in ("contacted", "booked", "in_repair", "ready", "collected")] + [export_csv]
+    actions = [_set_status(s) for s in ("contacted", "booked", "in_repair", "ready", "collected")] + [export_csv, "make_ticket"]
     autocomplete_fields = ["device_model"]
     readonly_fields = ["created_at", "kind", "language", "source", "repairs_view", "first_contact_at", "status_changed_at",
                        "notified_at", "sheet_synced_at", "sheet_error_view", "quick_contact"]
@@ -196,6 +196,17 @@ class RequestAdmin(RoleAdminMixin, admin.ModelAdmin):
     class Media:
         js = ["admin/tiptop/inbox.js"]
         css = {"all": ["admin/tiptop/admin.css"]}
+
+    @admin.action(description="Reparaturauftrag anlegen (Gerät abgegeben)")
+    def make_ticket(self, request, queryset):
+        """Opens a new repair ticket filled in from the request; the staff checks it and saves."""
+        from django.shortcuts import redirect
+
+        r = queryset.first()
+        if queryset.count() != 1:
+            messages.warning(request, "Bitte genau eine Anfrage auswählen.")
+            return None
+        return redirect(f"{reverse('admin:leads_repairticket_add')}?request={r.pk}")
 
     def get_queryset(self, request):
         qs = super().get_queryset(request).select_related("shop", "assignee")
@@ -255,6 +266,11 @@ class RequestAdmin(RoleAdminMixin, admin.ModelAdmin):
                                          'WhatsApp: {}</a>', url, label))
         if r.email:
             parts.append(format_html('<a class="button" href="mailto:{}">E-Mail</a>', r.email))
+        if r.kind not in (Request.Kind.WITHDRAWAL, Request.Kind.SALE, Request.Kind.OFFER):
+            for t in r.tickets.all():
+                parts.append(format_html('<a class="button" href="{}">Auftrag {}</a>', reverse("admin:leads_repairticket_change", args=[t.pk]), t.number))
+            parts.append(format_html('<a class="button" href="{}?request={}">Reparaturauftrag anlegen</a>',
+                                     reverse("admin:leads_repairticket_add"), r.pk))
         return format_html(" ".join(["{}"] * len(parts)), *parts) if parts else "–"
 
     @admin.display(description="Positionen")
@@ -412,3 +428,164 @@ class PurchaseContractAdmin(RoleAdminMixin, admin.ModelAdmin):
             path("<int:pk>/sign/", self.admin_site.admin_view(sign_view), name="leads_purchasecontract_sign"),
             path("<int:pk>/pdf/", self.admin_site.admin_view(pdf_view), name="leads_purchasecontract_pdf"),
         ] + super().get_urls()
+
+
+# ---------- Repair tickets (client, 6 Dec 2026) ----------
+from .models import RepairTicket, TicketEvent  # noqa: E402
+
+TICKET_COLOURS = {
+    "received": "#3048F0", "diagnosis": "#8A5A00", "parts": "#B45309", "in_repair": "#6B46C1", "ready": "#0E7490",
+    "collected": "#5A606E", "closed": "#5A606E",
+}
+
+
+def _ticket_status(status):
+    @admin.action(description=f"Status: {RepairTicket.Status(status).label}")
+    def act(modeladmin, request, queryset):
+        n = 0
+        for t in queryset:
+            if t.status != status:
+                t.status = status
+                t._changed_by = request.user
+                t.save()
+                n += 1
+        messages.success(request, f"{n} Aufträge auf „{RepairTicket.Status(status).label}“ gesetzt. Die Statusseite zeigt es sofort.")
+    act.__name__ = f"ticket_{status}"
+    return act
+
+
+class TicketEventInline(admin.TabularInline):
+    model = TicketEvent
+    extra = 0
+    can_delete = False
+    fields = ["at", "status", "user"]
+    readonly_fields = fields
+    verbose_name_plural = "Statusverlauf (steht mit Datum auf der Statusseite)"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RepairTicket)
+class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
+    list_display = ["number_col", "created_at", "device_col", "repair", "status_col", "name", "phone_link", "wa_col", "assignee"]
+    list_display_links = ["number_col", "device_col"]
+    list_filter = ["status", "assignee", "shop", ("created_at", admin.DateFieldListFilter)]
+    search_fields = ["code", "name", "phone", "email", "device", "device_model__name", "repair"]
+    date_hierarchy = "created_at"
+    list_per_page = 50
+    actions = [_ticket_status(s) for s in RepairTicket.Status.values]
+    autocomplete_fields = ["device_model"]
+    raw_id_fields = ["request"]
+    readonly_fields = ["number_col", "links", "created_by", "status_changed_at", "updated_at"]
+    inlines = [TicketEventInline]
+    fieldsets = [
+        (None, {"fields": [("number_col", "status"), "links", "public_note"]}),
+        ("Gerät und Reparatur", {"fields": [("device_model", "device"), "repair", "price"]}),
+        ("Kunde", {"fields": [("name", "phone", "email"), "language"]}),
+        ("Intern", {"fields": [("shop", "assignee"), "notes", "request", ("created_at", "created_by"),
+                               ("status_changed_at", "updated_at")]}),
+    ]
+    role_perms = {"view": ["Owner", "Manager", "Front desk", "Technician"], "change": ["Owner", "Manager", "Front desk", "Technician"],
+                  "add": ["Owner", "Manager", "Front desk"], "delete": ["Owner"]}
+
+    class Media:
+        css = {"all": ["admin/tiptop/admin.css"]}
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("device_model__brand", "assignee")
+
+    def get_changeform_initial_data(self, request):
+        from shops.models import Shop
+
+        data = super().get_changeform_initial_data(request)
+        shop = Shop.objects.filter(active=True).order_by("order").first()
+        if shop:
+            data.setdefault("shop", shop.pk)
+        rid = request.GET.get("request")
+        if rid and rid.isdigit():
+            r = Request.objects.filter(pk=int(rid)).first()
+            if r:
+                data.update({"request": r.pk, "name": r.name, "phone": r.phone, "email": r.email, "language": r.language or "de",
+                             "device_model": r.device_model_id, "device": "" if r.device_model_id else r.device,
+                             "repair": r.repairs_text or r.problem[:400], "price": r.total_amount})
+        return data
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        obj._changed_by = request.user
+        super().save_model(request, obj, form, change)
+        if not change and obj.request_id and obj.request.status in (Request.Status.NEW, Request.Status.CONTACTED, Request.Status.BOOKED):
+            obj.request.status = Request.Status.IN_REPAIR
+            obj.request.save()
+
+    @admin.display(description="Auftragsnummer", ordering="code")
+    def number_col(self, t):
+        return t.number if t.code else "wird beim Speichern vergeben"
+
+    @admin.display(description="Gerät", ordering="device")
+    def device_col(self, t):
+        return t.device_label or "–"
+
+    @admin.display(description="Status", ordering="status")
+    def status_col(self, t):
+        return format_html('<span class="tt-badge" style="background:{};color:#fff">{}</span>', TICKET_COLOURS.get(t.status, "#555"),
+                           t.get_status_display())
+
+    @admin.display(description="Telefon")
+    def phone_link(self, t):
+        return format_html('<a href="tel:{}">{}</a>', t.phone, t.phone) if t.phone else "–"
+
+    @admin.display(description="WhatsApp")
+    def wa_col(self, t):
+        from .tickets import wa_ticket_link
+
+        url = wa_ticket_link(t)
+        return format_html('<a href="{}" target="_blank" rel="noopener" class="tt-wa">Status senden</a>', url) if url else "–"
+
+    @admin.display(description="Für den Kunden")
+    def links(self, t):
+        from django.conf import settings
+
+        from .tickets import status_url, wa_ticket_link
+
+        if not t.pk:
+            return "Nach dem Speichern: Abholschein drucken, Statusseite und WhatsApp-Nachricht mit der Auftragsnummer."
+        parts = [format_html('<a class="button" href="{}" target="_blank">Abholschein drucken</a>',
+                             reverse("admin:leads_repairticket_slip", args=[t.pk])),
+                 format_html('<a class="button" href="{}" target="_blank" rel="noopener">Statusseite öffnen</a>',
+                             settings.SITE_URL + status_url(t))]
+        wa = wa_ticket_link(t)
+        if wa:
+            parts.append(format_html('<a class="tt-wa" href="{}" target="_blank" rel="noopener">WhatsApp: Auftragsnummer und Status senden</a>', wa))
+        return format_html(" ".join(["{}"] * len(parts)), *parts)
+
+    def get_urls(self):
+        from django.urls import path
+
+        return [path("<int:pk>/abholschein/", self.admin_site.admin_view(self.slip), name="leads_repairticket_slip")] + super().get_urls()
+
+    def slip(self, request, pk):
+        """Printable receipt for the customer: ticket number, device, repair, date and a QR code to the status page."""
+        from django.conf import settings
+        from django.http import Http404
+        from django.shortcuts import render
+        from django.utils.safestring import mark_safe
+
+        from core.models import SiteSettings
+        from core.routes import page_url
+
+        from .tickets import qr_svg, status_text, status_url
+
+        t = RepairTicket.objects.filter(pk=pk).select_related("device_model__brand", "shop").first()
+        if t is None or not self.has_view_permission(request, t):
+            raise Http404
+        lang = "en" if t.language == "en" else "de"
+        url = settings.SITE_URL + status_url(t, lang)
+        page = (settings.SITE_URL + page_url("status", lang)).split("://", 1)[-1].rstrip("/")  # where to type the number
+        S = SiteSettings.load()
+        return render(request, "admin/leads/ticket_slip.html", {
+            "t": t, "lang": lang, "url": url, "page": page, "qr": mark_safe(qr_svg(url)), "status": status_text(t.status, lang), "S": S,
+            "shop": t.shop, "created": timezone.localtime(t.created_at),
+        })
