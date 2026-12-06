@@ -121,3 +121,25 @@ class HeroFilmFrameTests(SeededTestCase):
         self.assertIn('srcset="/hero-film-s.avif 720w"', html)
         self.assertIn('src="/hero-s.jpg"', html)  # everyone else: the photo
         self.assertNotIn("media=", picture_html(img("hero"), "hero"))
+
+
+class HostingTextTests(SeededTestCase):
+    """6 Dec 2026: the server is a Hostinger VPS in Germany; the privacy policy says so (approved by Ronak)."""
+
+    def test_privacy_policy_names_hostinger(self):
+        for lang, country, stand in (("de", "Das Rechenzentrum steht in Deutschland.", "6. Dezember 2026"),
+                                     ("en", "The data centre is in Germany.", "6 December 2026")):
+            html = Client().get(page_url("datenschutz", lang)).content.decode()
+            self.assertNotIn("GoDaddy", html, lang)
+            self.assertIn("Hostinger", html, lang)
+            self.assertIn(country, html, lang)
+            self.assertIn(stand, html, lang)
+            # the contracting entity is not known yet: it stays a yellow placeholder
+            self.assertRegex(html, r'Hostinger gemietet haben \(<mark class="fill">|from Hostinger \(<mark class="fill">')
+
+    def test_seed_adds_a_version_only_on_top_of_its_own(self):
+        from legal.models import LegalPage
+        from legal.seed import seed_legal
+        self.assertEqual(seed_legal(), 0, "nothing changed: no new versions")
+        v = LegalPage.objects.get(key="datenschutz").versions.filter(language="de").order_by("-version").first()
+        self.assertIn("Hostinger statt GoDaddy", v.change_note)

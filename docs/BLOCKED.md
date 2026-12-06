@@ -31,7 +31,7 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
 | # | What | Current state |
 |---|------|---------------|
 | 1 | "Geschäftskunden" footer link: build a page or redirect? | Link hidden; old URL `/pages/geschaftskunde-werden` redirects to the home page |
-| 2 | ~~GoDaddy VPS~~ **Hostinger VPS** bought 6 Dec 2026 (Düsseldorf, Ubuntu 24.04, 179.67.234.95, SSH access given). Still open: Hostinger's contracting entity from its data processing agreement, and your OK to change the privacy policy's hosting section from GoDaddy to Hostinger (lawyer's review) | Privacy policy still names GoDaddy with placeholders for entity and country |
+| 2 | ~~GoDaddy VPS~~ **Hostinger VPS** bought 6 Dec 2026 (Düsseldorf, Ubuntu 24.04, 179.67.234.95, SSH access given). This server runs the main live site and staging. Still open: Hostinger's contracting entity and any third-country transfers, from its data processing agreement (hPanel; the invoice names the entity) | Privacy policy names Hostinger, data centre Germany, Stand 6 Dec 2026 (approved by Ronak); entity and third-country transfers are yellow placeholders for the lawyer |
 | 3 | Brevo account (API key) and sender domain | Emails go to the console in dev; withdrawal confirmation needs a working sender before launch |
 | 4 | Google service account JSON and the Sheet ID(s) | Sheets sync off in Settings until set |
 | 5 | Sentry (EU region) DSN, uptime monitor | – |

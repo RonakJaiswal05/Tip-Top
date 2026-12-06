@@ -4,7 +4,8 @@ Changes made for the live site, all following the build instructions and kept to
 * internal links point to the real pages (/de/datenschutz/ instead of #datenschutz),
 * statistics (Matomo) and marketing (Google Ads, Meta Pixel) are not used, so their sections, cookie tables and the
   sentences announcing them are removed (privacy policy and cookie policy),
-* the cookie table lists what the live site stores (tt-lang is a cookie; prototype-only entries removed).
+* the cookie table lists what the live site stores (tt-lang is a cookie; prototype-only entries removed),
+* confirmed facts that changed later and that Ronak approved (LIVE_FACTS: hosting at Hostinger in Germany, 6 Dec 2026).
 Nothing else is reworded. Yellow <mark class="fill"> placeholders stay for the client to fill; every page shows the
 "template, have it checked by a lawyer" note until a version is marked as lawyer-approved in the admin.
 """
@@ -39,6 +40,54 @@ REPLACE = {
     ],
 }
 
+# Confirmed facts that changed after the prototype's texts (approved by Ronak). Each entry replaces one exact passage;
+# placeholders for what isn't known yet stay yellow. The page's "Stand" moves to LIVE_UPD when a fact applies.
+LIVE_FACTS = {
+    "datenschutz": {
+        # 6 Dec 2026: the server is a Hostinger VPS in Germany, not GoDaddy. Hostinger's contracting entity comes from
+        # its data processing agreement; the GoDaddy-specific USA/Data Privacy Framework sentence no longer applies.
+        "de": [(
+            '<p>Die Website läuft auf einem virtuellen Server, den wir bei GoDaddy gemietet haben (<mark class="fill">'
+            'Vertragspartner und Anschrift laut Auftragsverarbeitungsvertrag</mark>). Das Rechenzentrum steht in '
+            '<mark class="fill">Land</mark>. Mit GoDaddy besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 '
+            'DSGVO. Eine Übermittlung an GoDaddy in den USA ist nicht ausgeschlossen; GoDaddy ist nach dem EU-US Data '
+            'Privacy Framework zertifiziert, für das ein Angemessenheitsbeschluss der EU-Kommission besteht (Art. 45 '
+            'DSGVO).</p>',
+            '<p>Die Website läuft auf einem virtuellen Server, den wir bei Hostinger gemietet haben (<mark class="fill">'
+            'Vertragspartner und Anschrift laut Auftragsverarbeitungsvertrag</mark>). Das Rechenzentrum steht in '
+            'Deutschland. Mit Hostinger besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. '
+            '<mark class="fill">Übermittlung in Drittländer: laut Auftragsverarbeitungsvertrag und Liste der '
+            'Unterauftragsverarbeiter von Hostinger ergänzen</mark></p>',
+        )],
+        "en": [(
+            '<p>The website runs on a virtual server we rent from GoDaddy (<mark class="fill">contracting entity and '
+            'address from the data processing agreement</mark>). The data centre is in <mark class="fill">country'
+            '</mark>. We have a data processing agreement with GoDaddy under Art. 28 GDPR. A transfer to GoDaddy in '
+            'the USA cannot be ruled out; GoDaddy is certified under the EU-US Data Privacy Framework, which is covered '
+            'by an adequacy decision of the European Commission (Art. 45 GDPR).</p>',
+            '<p>The website runs on a virtual server we rent from Hostinger (<mark class="fill">contracting entity and '
+            'address from the data processing agreement</mark>). The data centre is in Germany. We have a data '
+            'processing agreement with Hostinger under Art. 28 GDPR. <mark class="fill">Transfers to third countries: '
+            "add from Hostinger's data processing agreement and list of sub-processors</mark></p>",
+        )],
+    },
+}
+LIVE_UPD = {"datenschutz": {"de": "6. Dezember 2026", "en": "6 December 2026"}}
+LIVE_NOTE = {"datenschutz": "Hosting: Hostinger statt GoDaddy, Rechenzentrum Deutschland"}
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"], 1)}
+_MONTHS.update({m: i for i, m in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], 1)})
+
+
+def _when(stand: str) -> tuple:
+    """'26. November 2026' / '26 November 2026' -> (2026, 11, 26); unknown formats sort first."""
+    m = re.match(r"\s*(\d{1,2})\.?\s+(\S+)\s+(\d{4})", stand or "")
+    if not m or m.group(2).lower() not in _MONTHS:
+        return (0, 0, 0)
+    return (int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))
+
 
 def _cookie_table(lang: str) -> str:
     h = ["Name", "Anbieter", "Zweck", "Dauer"] if lang == "de" else ["Name", "Provider", "Purpose", "Duration"]
@@ -47,9 +96,10 @@ def _cookie_table(lang: str) -> str:
     return f'<div class="lg-tw"><table class="lg-tbl"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
 
 
-def build(lang: str, key: str, d: dict) -> tuple[dict, bool]:
+def build(lang: str, key: str, d: dict) -> tuple[dict, bool, bool]:
+    """Returns the page data, whether statistics/marketing parts were removed, and whether a LIVE_FACTS entry applied."""
     src = (d["LEGAL_DE"] if lang == "de" else d["LEGAL_EN"])[key]
-    parts, changed = [], False
+    parts, changed, facts = [], False, False
     for s in src["sec"]:
         title = s[0]
         if title.startswith("@"):
@@ -68,12 +118,16 @@ def build(lang: str, key: str, d: dict) -> tuple[dict, bool]:
         if old in html:
             html = html.replace(old, new)
             changed = True
+    for old, new in LIVE_FACTS.get(key, {}).get(lang, []):
+        if old in html:
+            html = html.replace(old, new)
+            facts = True
     # internal links: #datenschutz -> /de/datenschutz/
     for k in LEGAL_KEYS + ["withdraw"]:
         anchor = "vertrag-widerrufen" if k == "withdraw" else k
         html = html.replace(f'href="#{anchor}"', f'href="{page_url(k, lang)}"')
     html = html.replace('href="#top"', f'href="{page_url("home", lang)}"').replace('href="#anfrage"', f'href="{page_url("request", lang)}"')
-    return {"title": src["h"], "nav_title": src["nav"], "intro": src.get("intro", ""), "body_html": html}, changed
+    return {"title": src["h"], "nav_title": src["nav"], "intro": src.get("intro", ""), "body_html": html}, changed, facts
 
 
 SEED_NOTE = "Aus dem Prototyp übernommen"
@@ -90,17 +144,21 @@ def seed_legal(force: bool = False) -> int:
     for i, key in enumerate(LEGAL_KEYS):
         page, _ = LegalPage.objects.get_or_create(key=key, defaults={"order": i})
         for lang in ("de", "en"):
-            data, changed = build(lang, key, d)
+            data, changed, facts = build(lang, key, d)
             last = page.versions.filter(language=lang).order_by("-version").first()
             if last and not force:
                 if last.body_html == data["body_html"] and last.title == data["title"]:
                     continue
                 if not last.change_note.startswith(SEED_NOTE) or last.lawyer_approved:
                     continue
+            stand = upd[lang]
+            if facts and _when(LIVE_UPD[key][lang]) > _when(stand):
+                stand = LIVE_UPD[key][lang]
             LegalPageVersion.objects.create(
-                page=page, language=lang, status=LegalPageVersion.Status.PUBLISHED, stand=upd[lang],
-                change_note=f"{SEED_NOTE} (Stand {upd[lang]})"
-                + ("; Statistik und Marketing entfernt, Cookie-Tabelle an das Live-System angepasst" if changed else ""),
+                page=page, language=lang, status=LegalPageVersion.Status.PUBLISHED, stand=stand,
+                change_note=f"{SEED_NOTE} (Stand {stand})"
+                + ("; Statistik und Marketing entfernt, Cookie-Tabelle an das Live-System angepasst" if changed else "")
+                + (f"; {LIVE_NOTE[key]}" if facts else ""),
                 **data,
             )
             n += 1
