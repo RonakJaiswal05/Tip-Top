@@ -29,6 +29,7 @@ elif env("EMAIL_BACKEND") is None and env("EMAIL_HOST"):
     EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
     EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "20"))  # a slow mail server must not hang a worker
 
 LOGGING["handlers"]["file"] = {  # noqa: F405
     "class": "logging.handlers.WatchedFileHandler",
