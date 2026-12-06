@@ -82,7 +82,10 @@ fi
 # Keys only and no root login, but never lock the door before a key is in place.
 if [ -n "${ADMIN_USER}" ] && [ -s "/home/${ADMIN_USER}/.ssh/authorized_keys" ]; then
   log "SSH: keys only, no root login"
-  install -m 644 /dev/stdin /etc/ssh/sshd_config.d/90-tiptop.conf <<'EOF'
+  # sshd uses the FIRST value it reads, and hosting images ship files such as 50-cloud-init.conf with
+  # "PasswordAuthentication yes" (Hostinger, 6 Dec 2026). So ours is 00-, read before every other file.
+  rm -f /etc/ssh/sshd_config.d/90-tiptop.conf
+  install -m 644 /dev/stdin /etc/ssh/sshd_config.d/00-tiptop.conf <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -91,6 +94,8 @@ MaxAuthTries 4
 X11Forwarding no
 EOF
   sshd -t && systemctl reload ssh || systemctl reload sshd || true
+  sshd -T | grep -qx "passwordauthentication no" && sshd -T | grep -qx "permitrootlogin no" \
+    || echo "!! SSH hardening did not take effect: check /etc/ssh/sshd_config and sshd_config.d" >&2
 else
   echo "!! SSH hardening skipped: give ADMIN_USER and ADMIN_PUBKEY so you can't be locked out." >&2
 fi
