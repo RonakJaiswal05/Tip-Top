@@ -1,7 +1,7 @@
 # Blocked and open items
 
 Running list kept during the build. "Client" items are the open questions from CLAUDE.md; "Ronak" items are
-decisions or access only Ronak can give. Last updated: 6 Dec 2026, after the client's lists of 6 Dec (repair
+decisions or access only Ronak can give. Last updated: 6 Dec 2026 (evening, server set up), after the client's lists of 6 Dec (repair
 tickets, parts per device, SEO, AdSense, layout, repair order, images) and the workshop film v2.
 
 ## Needs the client
@@ -13,7 +13,7 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
 | 3 | Access to the domain's email (info@ forwarding to Gmail) | Contact address | tiptophandyreparatur@gmail.com everywhere (Settings → Kontakt-E-Mail). Emails are still *sent from* an address on the domain, which needs SPF/DKIM (Ronak 3); replies go to Gmail |
 | 4 | Price list for all models and repairs (incl. iPhone 17e, 18 Pro/Pro Max, Duo, TMR sticks and the models added on 17 Nov) | Every price is a placeholder except iPhone 13 and 15 | Footer says prices are placeholders. Load with Admin → Preise → Import (CSV/Excel) or type them into Admin → Preise → Preisliste (all models of a device type in one table), then switch off "Preise sind Platzhalter" |
 | 5 | Original logo file from the sign maker; authorised partner of any brand? | Logo is the interim redraw/cut-out (`app/templates/site/_logo.html`, one include); trademark note says "not an authorised service partner" | Interim logo files from the chat |
-| 6 | Where the domain is registered, DNS access | Go-live, SPF/DKIM/DMARC | – |
+| 6 | ~~Where the domain is registered, DNS access~~ Registered and managed at Shopify (Shopify DNS, Ronak has access, records seen 6 Dec 2026). Mail (MX) goes to `mx.tiptophandyreparatur.de.cust.b.hostedemail.com` (Shopify's email forwarding). Open: keep the domain at Shopify or transfer it out before the Shopify plan ends (closing the store without a transfer loses the domain) | Go-live | Nothing changed. At go-live: A @ → 179.67.234.95, AAAA @ → 2a02:4780:7e:5afe::1, CNAME www → tiptophandyreparatur.de; MX, SPF, DMARC and the DKIM CNAMEs stay |
 | 7 | Google Business Profile access / Places API key | Daily rating update | 15 Nov 2026 snapshot (4.9 / 321); the badge opens the reviews |
 | 8 | Analytics and ads: yes or no | Cookie banner categories | Statistics and marketing off, their categories and legal sections hidden |
 | 9 | 100 real customer phrases | Acceptance test for the search/describe box (SOW F2) | – |
@@ -31,7 +31,7 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
 | # | What | Current state |
 |---|------|---------------|
 | 1 | "Geschäftskunden" footer link: build a page or redirect? | Link hidden; old URL `/pages/geschaftskunde-werden` redirects to the home page |
-| 2 | GoDaddy VPS: IP, SSH access, contracting entity and data-centre country from the DPA | Privacy policy names GoDaddy with placeholders for entity and country |
+| 2 | ~~GoDaddy VPS~~ **Hostinger VPS** bought 6 Dec 2026 (Düsseldorf, Ubuntu 24.04, 179.67.234.95, SSH access given). Still open: Hostinger's contracting entity from its data processing agreement, and your OK to change the privacy policy's hosting section from GoDaddy to Hostinger (lawyer's review) | Privacy policy still names GoDaddy with placeholders for entity and country |
 | 3 | Brevo account (API key) and sender domain | Emails go to the console in dev; withdrawal confirmation needs a working sender before launch |
 | 4 | Google service account JSON and the Sheet ID(s) | Sheets sync off in Settings until set |
 | 5 | Sentry (EU region) DSN, uptime monitor | – |
@@ -93,8 +93,10 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
 
 ## Not done yet
 
-- Run `deploy/setup.sh` and `deploy/deploy.sh` on the server, DNS, certificates, Search Console (waiting for
-  access and your go). Restore test of the backups.
+- Server set up and staging deployed on 6 Dec 2026 (Hostinger, https://srv2245616.hstgr.cloud/, password user
+  `tiptop`). Still to do: restore test of the backups, backup copy off the server (`BACKUP_TARGET` in
+  `/etc/tiptop/backup.env`), production deploy, DNS switch and certificates for the domain, Search Console
+  (waiting for email, prices, the lawyer and your go).
 - AI chatbot: waits for the provider decision (client 11).
 - The two training sessions (SOW deliverable). A short German admin guide is in `docs/Admin-Kurzanleitung.md`.
 - Buyback guide prices (F9) work, but no ranges are entered yet (Admin → Ankaufpreise).
