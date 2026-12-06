@@ -112,16 +112,18 @@ def build() -> dict:
 # published (Inhalte > Medien, same key); until then the card is a tile in the device colour.
 REPAIR_PHOTO_KEYS = {
     "phone_apple": {"display": "rep-display", "battery": "rep-battery", "port": "rep-port", "back": "rep-back",
-                    "camera": "rep-camera", "water": "rep-water"},
+                    "camera": "rep-camera", "water": "rep-water", "diagnosis": "rep-diagnosis"},
     "phone": {"display": "and-display", "battery": "and-battery", "port": "and-port", "back": "and-back",
-              "camera": "and-camera", "water": "and-water"},
+              "camera": "and-camera", "water": "and-water", "diagnosis": "and-diagnosis"},
     "tablet": {"display": "tab-display", "battery": "tab-battery", "port": "tab-port", "back": "tab-back",
-               "camera": "tab-camera", "water": "tab-water"},
+               "camera": "tab-camera", "water": "tab-water", "diagnosis": "tab-diagnosis"},
     "laptop": {"display": "lap-display", "battery": "lap-battery", "keyboard": "lap-keyboard", "port": "lap-port",
-               "fan": "lap-fan", "water": "lap-water"},
+               "fan": "lap-fan", "water": "lap-water", "diagnosis": "lap-diagnosis"},
     "console": {"hdmi": "con-hdmi", "fan": "con-fan", "tmr": "con-drift", "display": "con-display",
-                "drive": "con-drive", "psu": "con-psu"},
+                "drive": "con-drive", "psu": "con-psu", "diagnosis": "con-diagnosis"},
 }
+# "Fehlerdiagnose" photos (6 Dec 2026): shown once uploaded to the media library under these keys; until then the
+# diagnosis card is an icon tile in the device colour.
 
 
 def repair_photos() -> dict:

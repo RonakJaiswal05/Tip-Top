@@ -18,7 +18,15 @@ SITE_IMGS = {
     # is replaced in Settings, replace this image too (Inhalte > Medien, key hero-film) or the start will jump again.
     # The chat ships it as prototype/img/hero-film.jpg since 27 Nov 2026.
     "hero-film": "Hero film: first frame (desktop)",
+    # "Fehlerdiagnose" photo for phone repair cards (catalog.services.REPAIR_PHOTO_KEYS), made in ChatGPT on 6 Dec 2026
+    # in the repair photos' style (prompt in docs/Bildprompts-Fehlerdiagnose.md). An opened phone shows no brand, so
+    # the same picture serves iPhones (rep-) and the other phones (and-).
+    "rep-diagnosis": "Repair: fault diagnosis (phone)",
+    "and-diagnosis": "Repair: fault diagnosis (phone)",
 }
+
+# Site images that share one file (key -> file name in app/seed/img)
+SITE_IMG_FILE = {"and-diagnosis": "rep-diagnosis"}
 
 # Texts only the prototype needed (admin preview, image prompt tool, "saved in this browser" notes)
 DROP = {
@@ -285,7 +293,7 @@ def seed_media(log=print, refresh: bool = False) -> int:
     items = [(m["id"], m["name"], IMG_DIR) for m in load()["IMGS"]] + [
         (k, v, IMG_DIR if (IMG_DIR / f"{k}.jpg").is_file() else SITE_IMG_DIR) for k, v in SITE_IMGS.items()]
     for key, name, folder in items:
-        src = folder / f"{key}.jpg"
+        src = folder / f"{SITE_IMG_FILE.get(key, key)}.jpg" if folder == SITE_IMG_DIR else folder / f"{key}.jpg"
         if not src.is_file():
             continue
         asset = MediaAsset.objects.filter(key=key).first()

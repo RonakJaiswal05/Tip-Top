@@ -319,6 +319,31 @@ class ImageTests(SeededTestCase):
         self.assertEqual(repair_photo(snap, "phone", "Samsung", "display"), snap["rimg"]["phone"].get("display"))
         self.assertNotEqual(repair_photo(snap, "tablet", "Google", "display"), "google-display")
 
+    def test_diagnosis_photo_per_device_type(self):
+        """Fehlerdiagnose: the icon tile until a photo exists, then the device type's own photo (never a phone on a
+        laptop), on the home page card and in the calculator data."""
+        from catalog.services import repair_photo
+        from content.models import MediaAsset
+
+        def rail_card(html):
+            card = html[html.index('data-rail="diagnosis"'):]
+            return card[:card.index("</button>")]
+
+        MediaAsset.objects.filter(key__endswith="-diagnosis").delete()
+        cache.clear()
+        snap = snapshot()
+        self.assertIsNone(repair_photo(snap, "phone", "Apple", "diagnosis"))
+        self.assertIn("icon-tile", rail_card(Client().get("/de/").content.decode()))
+        self._asset("rep-diagnosis")
+        self._asset("lap-diagnosis")
+        cache.clear()
+        snap = snapshot()
+        self.assertEqual(repair_photo(snap, "phone", "Apple", "diagnosis"), "rep-diagnosis")
+        self.assertIsNone(repair_photo(snap, "phone", "Samsung", "diagnosis"))  # and-diagnosis not there
+        self.assertEqual(repair_photo(snap, "laptop", "Dell", "diagnosis"), "lap-diagnosis")
+        self.assertIsNone(repair_photo(snap, "tablet", "Apple", "diagnosis"))
+        self.assertIn("/rep-diagnosis.", rail_card(Client().get("/de/").content.decode()))
+
     def test_model_page_photo_model_then_brand_then_type(self):
         from catalog.services import model_photo
 
