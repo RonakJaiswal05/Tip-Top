@@ -4,7 +4,7 @@ AdSense panel and the home layout."""
 from urllib.parse import quote
 
 from django.core.cache import cache
-from django.test import Client
+from django.test import Client, SimpleTestCase
 
 from catalog.models import DeviceModel, Price, RepairType, Tier
 from catalog.services import fmt_eur, min_price, model_repairs, price, services_for, snapshot
@@ -392,3 +392,15 @@ class ImageTests(SeededTestCase):
         dm.save()
         sync_model_photo(dm)
         self.assertFalse(MediaAsset.objects.get(key="google-pixel-9").published)
+
+
+class FilmChoiceTests(SimpleTestCase):
+    """Ronak, 6 Dec 2026: back to the story film of 27 Nov. The site's own film folder wins over the chat's latest."""
+
+    def test_site_film_folder_wins(self):
+        from content.seed import FILM_DIR, IMG_DIR, film_source
+
+        for name in ("hero-loop.mp4", "tiptop-film-m.mp4", "hero-film.jpg"):
+            self.assertEqual(film_source(name), FILM_DIR / name)
+            self.assertTrue(film_source(name).is_file())
+        self.assertEqual(film_source("other.mp4"), IMG_DIR / "other.mp4")

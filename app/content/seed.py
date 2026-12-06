@@ -25,6 +25,18 @@ SITE_IMGS = {
     "and-diagnosis": "Repair: fault diagnosis (phone)",
 }
 
+# The film the site shows, when it is not the chat's latest (6 Dec 2026, Ronak: back to the story film of 27 Nov).
+# Files here win over prototype/img: hero-loop.mp4 (4:5, desktop hero), tiptop-film-m.mp4 (9:16, "Film ansehen")
+# and hero-film.jpg (frame 0 of hero-loop.mp4, 720x900). Empty the folder to follow the prototype again.
+FILM_DIR = Path(settings.BASE_DIR) / "seed" / "film"
+
+
+def film_source(name: str) -> Path:
+    """Where a film file comes from: app/seed/film if it has one, otherwise the chat's prototype/img."""
+    own = FILM_DIR / name
+    return own if own.is_file() else IMG_DIR / name
+
+
 # Site images that share one file (key -> file name in app/seed/img)
 SITE_IMG_FILE = {"and-diagnosis": "rep-diagnosis"}
 
@@ -289,9 +301,13 @@ def seed_media(log=print, refresh: bool = False) -> int:
     """Add the prototype's photos to the media library. With refresh, an existing photo is replaced when the
     prototype's file has changed (new photos from the client, retouched versions)."""
     n = 0
-    # hero-film comes from the chat's prototype/img since 27 Nov; app/seed/img only if the prototype has none
-    items = [(m["id"], m["name"], IMG_DIR) for m in load()["IMGS"]] + [
-        (k, v, IMG_DIR if (IMG_DIR / f"{k}.jpg").is_file() else SITE_IMG_DIR) for k, v in SITE_IMGS.items()]
+    # hero-film: the site's own film choice (app/seed/film) first, then the chat's prototype/img, then app/seed/img
+    def site_folder(k):
+        if k == "hero-film" and film_source("hero-film.jpg").is_file():
+            return film_source("hero-film.jpg").parent
+        return IMG_DIR if k == "hero-film" and (IMG_DIR / f"{k}.jpg").is_file() else SITE_IMG_DIR
+
+    items = [(m["id"], m["name"], IMG_DIR) for m in load()["IMGS"]] + [(k, v, site_folder(k)) for k, v in SITE_IMGS.items()]
     for key, name, folder in items:
         src = folder / f"{SITE_IMG_FILE.get(key, key)}.jpg" if folder == SITE_IMG_DIR else folder / f"{key}.jpg"
         if not src.is_file():

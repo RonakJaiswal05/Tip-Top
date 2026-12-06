@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from django.conf import settings
 from django.core.files import File
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
@@ -30,17 +29,17 @@ class Command(BaseCommand):
                             help="Reset page texts, FAQ, workshop cards and the prototype's repair lists and names "
                                  "to the prototype (dev; overrides admin edits of those).")
         parser.add_argument("--refresh-media", action="store_true",
-                            help="Replace photos whose file in prototype/img has changed (new photos from the client).")
+                            help="Replace photos and films whose source file has changed (new photos from the client, another film).")
 
     def handle(self, *args, **opts):
         ok = lambda m: self.stdout.write(self.style.SUCCESS(m))  # noqa: E731
         S = SiteSettings.load()
-        # The films (story film of 27 Nov 2026): 4:5 muted in the desktop hero, 9:16 with sound behind "Film ansehen" on
-        # phones. With --refresh-media a new cut from the chat replaces the old one under a new file name, so browsers
-        # don't keep the old film.
-        img = Path(settings.REPO_DIR) / "prototype" / "img"
+        # The films: 4:5 muted in the desktop hero, 9:16 with sound behind "Film ansehen" on phones. They come from
+        # app/seed/film when the site keeps its own choice (story film of 27 Nov since 6 Dec 2026), otherwise from the
+        # chat's prototype/img. With --refresh-media a changed film replaces the old one under a new file name, so
+        # browsers don't keep the old film.
         for field, name in (("hero_video", "hero-loop.mp4"), ("hero_video_mobile", "tiptop-film-m.mp4")):
-            film, f = img / name, getattr(S, field)
+            film, f = content_seed.film_source(name), getattr(S, field)
             if film.is_file() and (not f or (opts["refresh_media"] and not _same(f, film))):
                 old = f.name if f else ""
                 with film.open("rb") as fh:
