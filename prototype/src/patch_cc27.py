@@ -19,7 +19,7 @@ rep('''    im.onerror = () => { IMG_STATE[id] = false; im.remove(); };
     if (!(IMG[id] && IMG[id].real))''', '''    im.onerror = () => { IMG_STATE[id] = false; im.remove(); };
     // 27 Nov (Ronak): where the hero film plays, the hero opens on the film's first frame, not the repair photo
     const filmMq = id === "hero" && f.closest("#heroMedia") ? matchMedia("(min-width:901px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)") : null;
-    if (filmMq && filmMq.matches) { im.src = (window.__IMGDATA && window.__IMGDATA["hero-film"]) || "img/hero-film.jpg?v=2"; f.appendChild(im); return; }
+    if (filmMq && filmMq.matches) { im.src = (window.__IMGDATA && window.__IMGDATA["hero-film"]) || "img/hero-film.jpg?v=4"; f.appendChild(im); return; }
     if (!(IMG[id] && IMG[id].real))''')
 # 5. Before/after never crops the phone; on wide screens the 3:2 box gets narrower instead of shorter.
 s = s.replace('</style>', '''/* 27 Nov (Ronak): before/after never crops the phone; on wide screens the 3:2 box gets narrower instead of shorter */

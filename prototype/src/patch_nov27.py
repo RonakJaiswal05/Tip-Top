@@ -31,7 +31,7 @@ rep('<span class="hc-t"><b>WhatsApp</b><small>030 814 757 91</small></span>', '<
 
 # The film on phones and tablets too: a "Film ansehen" button on the hero photo opens the vertical film with sound.
 # Desktop and laptop keep the muted film inside the photo frame.
-rep('''function heroVideoMake() {''', '''const FILM_M = "img/tiptop-film-m.mp4?v=2";
+rep('''function heroVideoMake() {''', '''const FILM_M = "img/tiptop-film-m.mp4?v=4";
 function heroPlayBtn(f) {
   if (f.querySelector(".hero-play")) return;
   const b = document.createElement("button"); b.type = "button"; b.className = "hero-play";

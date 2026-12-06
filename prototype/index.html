@@ -1686,7 +1686,7 @@ function hydrate(root = document) {
     im.onerror = () => { IMG_STATE[id] = false; im.remove(); };
     // 27 Nov (Ronak): where the hero film plays, the hero opens on the film's first frame, not the repair photo
     const filmMq = id === "hero" && f.closest("#heroMedia") ? matchMedia("(min-width:901px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)") : null;
-    if (filmMq && filmMq.matches) { im.src = (window.__IMGDATA && window.__IMGDATA["hero-film"]) || "img/hero-film.jpg?v=2"; f.appendChild(im); return; }
+    if (filmMq && filmMq.matches) { im.src = (window.__IMGDATA && window.__IMGDATA["hero-film"]) || "img/hero-film.jpg?v=4"; f.appendChild(im); return; }
     if (!(IMG[id] && IMG[id].real)) { im.sizes = imgSizes(f); im.srcset = `img/${id}-s.jpg 760w, img/${id}.jpg ${IMG[id] && IMG[id].ratio === "2:3" ? 1024 : IMG[id] && IMG[id].ratio === "1:1" ? 1254 : 1536}w`; }
     im.src = "img/" + id + ".jpg";
     f.appendChild(im);
@@ -2218,7 +2218,7 @@ function heroVideo() {
   f.appendChild(HV.v); f.appendChild(HV.b); heroSndLabel();
   if (HV.on && HV.seen && HV_MQ.matches) HV.v.play().catch(() => {});
 }
-const FILM_M = "img/tiptop-film-m.mp4?v=2";
+const FILM_M = "img/tiptop-film-m.mp4?v=4";
 function heroPlayBtn(f) {
   if (f.querySelector(".hero-play")) return;
   const b = document.createElement("button"); b.type = "button"; b.className = "hero-play";
@@ -2258,7 +2258,7 @@ function heroVideoMake() {
   v.addEventListener("playing", () => v.classList.add("on"));
   v.addEventListener("error", () => { HV_FAIL = true; v.remove(); b.remove(); $("heroMedia").classList.remove("has-vid"); HV = null; });
   b.addEventListener("click", () => { v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); heroSndLabel(); });
-  const start = () => { if (!HV) return; v.src = "img/hero-loop.mp4?v=3"; HV.on = true; if (HV.seen && HV_MQ.matches) v.play().catch(() => {}); };
+  const start = () => { if (!HV) return; v.src = "img/hero-loop.mp4?v=5"; HV.on = true; if (HV.seen && HV_MQ.matches) v.play().catch(() => {}); };
   if (document.readyState === "complete") setTimeout(start, 400); else addEventListener("load", () => setTimeout(start, 400), { once: true });
   if ("IntersectionObserver" in window) new IntersectionObserver(es => {
     if (!HV) return; HV.seen = es[0].isIntersecting; if (!HV.on) return;

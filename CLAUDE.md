@@ -1,6 +1,6 @@
 # TipTop Service 24: new website
 
-Context for Claude Code. Read this whole file before changing anything. Last updated 27 November 2026 (see "Client feedback of 17 November 2026", "Client voice note of 17 November 2026 (evening)", "Call with the owner, 25 November 2026", "Changes of 26 November 2026 (evening)", "Changes of 27 November 2026", "Call with the owner, 27 November 2026", "Story film, 27 November 2026" and "Working with the claude.ai chat" below).
+Context for Claude Code. Read this whole file before changing anything. Last updated 3 December 2026 (see "Client feedback of 17 November 2026", "Client voice note of 17 November 2026 (evening)", "Call with the owner, 25 November 2026", "Changes of 26 November 2026 (evening)", "Changes of 27 November 2026", "Call with the owner, 27 November 2026", "Story film, 27 November 2026", "Workshop film, 2 December 2026", "Workshop film v2, 3 December 2026" and "Working with the claude.ai chat" below).
 
 ## The job in one paragraph
 
@@ -257,6 +257,43 @@ Files (all replaced, same names):
 - `video/TipTop-Story-vertical.mp4` (1080×1920, for Instagram, TikTok, WhatsApp status), `video/TipTop-Story-hero-4x5.mp4`, `video/TipTop-Story-m.mp4`. The old step film files stay in `video/` but are no longer used on the site.
 
 **Django:** copy the three `prototype/img/` files into the seed media again under new names or versions, as you did for the scene 5 fix, so browsers don't keep the old film or the old first frame. No code change needed.
+
+## Workshop film, 2 December 2026
+
+Ronak asked for a much more realistic film after the client's feedback (reference: a 30 s Kling clip): Mostafa himself, photorealistic, in his real shop and workshop, a repair that looks real, no AI-sounding audio, at most 60 s. **The workshop film replaces the story film everywhere on the site.** Made by the chat: start frames in ChatGPT from the owner's photos (his face, his logo t-shirt, his shop front, his workshop), 22 takes in Google Flow, cut in its workspace.
+
+- 45 s, no speech at all. Sound: the takes' own sounds (phone hitting the pavement, footsteps, door chime, tools, clicks) plus an instrumental music bed composed for the cut. No AI voices.
+- Story: phone drops on a Moabit street, she looks at the cracked screen, walks into his shop (real shop front, sign with the mascot), hands it over at the counter, he works at his bench, suction cup and pick, screws, connector, new screen pressed in, screen glows, he checks it and smiles, hands it back, Mostafa in front of his shop, end card.
+- German text on screen (du-form, only confirmed facts): "Display kaputt?", "Beusselstraße 18 / 10553 Berlin-Moabit", "Eigene Werkstatt / direkt im Laden", "Mikrolöten seit 2013", "Bis zu 12 Monate Garantie", "Über 20.000 Kunden", "Seit 2009 in Moabit / Handy, Tablet, Laptop, Konsole". End card as before: gold logo, "Ohne Termin vorbeikommen", call and WhatsApp icons, 030 814 757 91, "Ruf an oder schreib uns", Beusselstraße 18, 10553 Berlin-Moabit, Mo–Sa 10–20 Uhr.
+- No subtitles needed (nothing is spoken). Google Flow's small visible watermark stays in the frame (required in this region).
+
+Files (replaced, same names):
+- `prototype/img/hero-loop.mp4`: 4:5, 720×900, 45 s, 6.8 MB, desktop hero. Source reference now `img/hero-loop.mp4?v=4`.
+- `prototype/img/tiptop-film-m.mp4`: 9:16, 720×1280, 45 s, 7.9 MB, the "Film ansehen" dialog on phones. Now `?v=3`.
+- `prototype/img/hero-film.jpg`: new first frame of `hero-loop.mp4` (720×900). Now `img/hero-film.jpg?v=3`.
+- `video/TipTop-Werkstatt-Film-9x16.mp4` (1080×1920, Instagram Reels, TikTok, WhatsApp status) and `video/TipTop-Werkstatt-Film-4x5.mp4` (1080×1350, Instagram feed). The story and step film files stay in `video/` but are no longer used on the site.
+- `video/workshop-film/`: the 14 Flow takes used (`clips/`), the music bed and the edit scripts (`scripts/render.py`, `mix.py`, `music.py`, `edl.json` with the cut list), so the film can be re-cut.
+
+**Django:** copy the three `prototype/img/` files into the seed media again under new names or versions, as for the story film, so browsers don't keep the old film or first frame. No code change needed; the film button text and dialog stay the same.
+
+## Workshop film v2, 3 December 2026
+
+Ronak asked for a more accurate repair, an accurate logo and Mostafa looking like himself. The film was redone; same file names, new versions.
+
+- 54 s (was 45 s), still no speech and no AI voices. Takes' own sounds plus the instrumental music bed, mixed to -14 LUFS.
+- Mostafa: every shot with his face starts from a still edited against his two real photos (broad face, slicked-back dark hair, full groomed beard), then animated in Google Flow. Each take was checked against his photos before use.
+- Repair, eight numbered steps on screen (top left): 1 Schrauben lösen, 2 Kleber erwärmen, 3 Display anheben, 4 Gerät öffnen, 5 Abdeckung lösen, 6 Akku abklemmen, 7 Neues Display einsetzen, 8 Funktionstest. Plus microscope soldering ("Mikrolöten seit 2013").
+- End card uses the client's original gold logo (`brand/TipTop-Logo-original-gold.png`), then "Ohne Termin vorbeikommen", 030 814 757 91, address and hours.
+- On-screen texts unchanged (du-form, confirmed facts only).
+
+Files (replaced, same names):
+- `prototype/img/hero-loop.mp4`: 4:5, 720×900, 54 s, 7.7 MB. Now `img/hero-loop.mp4?v=5`.
+- `prototype/img/tiptop-film-m.mp4`: 9:16, 720×1280, 54 s, 9.1 MB. Now `?v=4`.
+- `prototype/img/hero-film.jpg`: new first frame. Now `?v=4`.
+- `video/TipTop-Werkstatt-Film-9x16.mp4` (1080×1920) and `video/TipTop-Werkstatt-Film-4x5.mp4` (1080×1350, step labels moved down so they stay in the crop).
+- `video/workshop-film/clips-v2/` (the 16 new takes), `frames-v3/` (the corrected stills of Mostafa), `scripts/` (`render2.py`, `mix2.py`, `music2.py`, `edl2.json`, `finalize2.sh`), `mix-v2.wav`.
+
+**Django:** copy the three `prototype/img/` files into the seed media again under new names or versions, as before. No code change needed.
 
 ## Working with the claude.ai chat
 
