@@ -93,10 +93,7 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
 
 ## Not done yet
 
-- Server set up and staging deployed on 6 Dec 2026 (Hostinger, https://srv2245616.hstgr.cloud/, password user
-  `tiptop`). Still to do: restore test of the backups, backup copy off the server (`BACKUP_TARGET` in
-  `/etc/tiptop/backup.env`), production deploy, DNS switch and certificates for the domain, Search Console
-  (waiting for email, prices, the lawyer and your go).
+- **Live since 6 Dec 2026** at https://tiptophandyreparatur.de (Hostinger, certificates, old Shopify URLs redirect), staging at https://staging.tiptophandyreparatur.de/. Still to do: the Gmail app password (client; until then no email leaves the site: withdrawal confirmations retry for about 16 hours, staff alerts for about an hour, everything stays in the admin), staff accounts on production, restore test of the backups, backup copy off the server (`BACKUP_TARGET` in `/etc/tiptop/backup.env`), Search Console and the sitemap, uptime monitoring.
 - AI chatbot: waits for the provider decision (client 11).
 - The two training sessions (SOW deliverable). A short German admin guide is in `docs/Admin-Kurzanleitung.md`.
 - Buyback guide prices (F9) work, but no ranges are entered yet (Admin → Ankaufpreise).
