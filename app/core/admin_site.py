@@ -45,6 +45,11 @@ class LoginForm(AdminAuthenticationForm):
         help_text="Nur für Inhaber und Filialleitung. Alternativ einer der Notfall-Codes.",
     )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not getattr(settings, "OTP_ENFORCE", True):  # two-step sign-in switched off: no code field
+            del self.fields["otp_token"]
+
     def clean(self):
         cleaned = super().clean()
         user = self.get_user()

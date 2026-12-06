@@ -43,6 +43,26 @@ class AdminTests(SeededTestCase):
         self.assertEqual(r.status_code, 200)  # code missing
         self.assertContains(r, "Authenticator")
 
+    def test_second_factor_switched_off(self):
+        """6 Dec 2026: Ronak switched the authenticator code off on the live site (OTP_ENFORCE=0)."""
+        from django.test import override_settings
+
+        with override_settings(OTP_ENFORCE=False):
+            page = Client().get("/admin/login/").content.decode()
+            self.assertNotIn("otp_token", page)
+            self.assertNotIn("Authenticator", page)
+            c, r = self.login("Owner")
+            self.assertEqual(r.headers["Location"], "/admin/")  # straight in, no setup page
+            self.assertEqual(c.get("/admin/").status_code, 200)
+            self.assertEqual(c.get("/admin/core/sitesettings/1/change/").status_code, 200)
+            # an account that had set up the app also signs in without the code
+            u = self.user("Manager", otp=True)
+            r = Client().post("/admin/login/", {"username": u.username, "password": PW, "next": "/admin/"})
+            self.assertEqual(r.headers["Location"], "/admin/")
+            # a wrong password still fails
+            r = Client().post("/admin/login/", {"username": "owner", "password": "falsch-falsch-1", "next": "/admin/"})
+            self.assertEqual(r.status_code, 200)
+
     def test_role_matrix(self):
         paths = {
             "prices": "/admin/catalog/price/editor/", "devices": "/admin/catalog/devicemodel/add/", "inbox": "/admin/leads/request/?art=actionable",

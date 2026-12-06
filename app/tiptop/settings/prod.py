@@ -6,7 +6,9 @@ DEBUG = False
 if not SECRET_KEY:  # noqa: F405
     raise RuntimeError("DJANGO_SECRET_KEY must be set")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
-OTP_ENFORCE = True
+# Two-step sign-in (authenticator code) for Owner and Manager. Switched off on the live site at Ronak's request
+# (6 Dec 2026, OTP_ENFORCE=0 in /etc/tiptop/<env>.env); set it to 1 to require the code again.
+OTP_ENFORCE = env("OTP_ENFORCE", "1") == "1"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)

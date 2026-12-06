@@ -64,7 +64,7 @@ Seed the catalogue from the prototype: `prototype/src/js/engine.js` holds the se
 
 ### Admin roles
 
-Owner, Manager, Front desk, Technician. The permission matrix is in the SOW (section 7, A1). Two-factor sign-in (TOTP, django-otp) for Owner and Manager.
+Owner, Manager, Front desk, Technician. The permission matrix is in the SOW (section 7, A1). Two-factor sign-in (TOTP, django-otp) for Owner and Manager is built, but **switched off on the live site at Ronak's request (6 Dec 2026, after the risk was explained)**: `OTP_ENFORCE=0` in `/etc/tiptop/<env>.env`, set 1 to turn it back on.
 
 ## Integrations
 

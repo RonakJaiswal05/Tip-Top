@@ -5,9 +5,9 @@ Für Mostafa Khodr und das Team. Stand: 6. Dezember 2026. Der Admin ist unter `/
 
 ## Anmelden
 
-- Benutzername und Passwort eingeben. Inhaber und Filialleitung bestätigen danach mit dem Code aus der
-  Authenticator-App auf dem Handy (beim ersten Anmelden richten Sie die App ein; dabei gibt es Notfallcodes, bitte
-  sicher aufbewahren).
+- Benutzername und Passwort eingeben, fertig. (Die Bestätigung mit einem Code aus einer Authenticator-App ist seit
+  dem 6. Dezember 2026 ausgeschaltet. Sie lässt sich wieder einschalten, wenn Sie mehr Schutz möchten.) Wählen Sie
+  deshalb ein langes Passwort, das Sie nirgends sonst benutzen.
 - **Passwort vergessen?** Auf der Anmeldeseite „Passwort vergessen?“ anklicken und die
   E-Mail-Adresse Ihres Kontos eingeben. Sie bekommen einen Link, mit dem Sie ein neues Passwort setzen. Pro Stunde
   gehen höchstens fünf solcher E-Mails raus.
