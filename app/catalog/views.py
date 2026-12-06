@@ -9,9 +9,8 @@ from core.routes import PAGES, alternates, model_url, page_url
 from core.structured import dump, local_business
 from core.views import shop_status, wa_link
 
-from .services import fmt_eur, is_from, price, repair_name, services_for, snapshot, tiers_of
+from .services import fmt_eur, is_from, model_photo, price, repair_name, services_for, snapshot, tiers_of
 
-CAT_IMG = {"phone": "cat-phone", "tablet": "cat-tablet", "laptop": "cat-laptop", "console": "cat-console"}
 
 
 def _rows(snap, m, lang, T):
@@ -85,7 +84,7 @@ def model_page(request, slug: str):
     main = ctx["MAIN_SHOP"]
     ctx.update({
         "m": m, "name": name, "rows": rows, "sticker": sticker, "others": others, "crumbs": crumbs,
-        "img": CAT_IMG.get(m["cat"], "hero"),
+        "img": model_photo(m, ctx.get("IMGS") or {}),
         "tier_notes": [(T[f"tier_{c}"], T[f"tier_{c}_s"]) for c in sorted({r["tier"] for r in rows if r["tier"]}, key="po".index)],
         "page_title": fill(T["mp_title"], m=name), "page_description": fill(T["mp_desc"], m=name, list=summary),
         "wa_url": wa_link(S.whatsapp_number, fill(T["mp_wa_msg"], m=name)), "status": status,

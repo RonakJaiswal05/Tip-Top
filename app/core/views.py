@@ -9,7 +9,7 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_GET
 
-from catalog.services import fmt_eur, min_price, repair_name, repair_photo, snapshot
+from catalog.services import fmt_eur, min_price, model_photo_keys, repair_name, repair_photo, snapshot
 from content.models import FAQ, BeforeAfter, WorkshopCard
 from content.texts import fill
 from shops.hours import is_open_now, t_fmt
@@ -115,6 +115,7 @@ def catalog_json(request):
     # responsive image URLs for the repair photos the calculator may show (iPhone, Android, tablet, laptop, console sets)
     im = images()
     keys = {v for group in data.get("rimg", {}).values() for v in group.values()}
+    keys |= {k for m in data.get("models", []) for k in model_photo_keys(m)[:2] if k in im}  # model and brand pictures
     data["img"] = {k: im[k] for k in sorted(keys) if k in im}
     resp = JsonResponse(data, json_dumps_params={"ensure_ascii": False, "separators": (",", ":")})
     if request.GET.get("v") == str(site_version()):

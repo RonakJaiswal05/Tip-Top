@@ -2,7 +2,7 @@
 
 ## 6 December 2026: client lists of 6 Dec, workshop film v2
 
-How to run: `cd app && uv run python manage.py test tests --settings=tiptop.settings.test` (94 tests, about 200 s).
+How to run: `cd app && uv run python manage.py test tests --settings=tiptop.settings.test` (96 tests, about 200 s).
 
 | Area | What was checked | Result |
 |------|------------------|--------|
@@ -13,6 +13,7 @@ How to run: `cd app && uv run python manage.py test tests --settings=tiptop.sett
 | SEO and AdSense | Own home title/description, verification tag on the home page only, share image; AdSense off by default, loads only after marketing consent, `/ads.txt` only when a publisher ID is set, CSP allows Google's ad hosts only then | Pass |
 | Images | Four sizes per photo (400/760/1100/1600). Phone (375 px, 2×): whole home page 402 KB of photos, all 760 px AVIF; calculator 63 KB (cards 400 px, hidden side photo not loaded). Desktop: side photo loads at a size that fills the 800 px panel | Pass |
 | Brand photos | A photo named `google-display` shows for Google phones only; other Google repairs and other brands keep the general photos | Pass |
+| Model page photo | 1280×800: 440×550 px, fully on the first screen (was 577×721); 1024×768: 390×487; phones 4:3 full width; a model's own photo, then `google-phone` for Pixel pages and the Pixel in the calculator (Samsung keeps `cat-phone`); a device "Foto" upload lands in the media library with all sizes | Pass |
 | Header | 901, 1000, 1023, 1024, 1100, 1180, 1280, 1440, 1920 px: everything in one row, nothing cut off; "Reparaturstatus" in the header from 1024 px | Pass |
 | Phones | 320 px: status page (DE/EN, with and without ticket), home, model page: no sideways scrolling; the status heading no longer cut off | Pass (one fix) |
 | Accessibility | axe-core (WCAG 2.1 AA + best practice) on the home page and a ticket's status page | 0 violations |

@@ -108,6 +108,13 @@ und im Footer, Adresse `/de/status/`).
   kann eigene Fotos bekommen: neues Bild mit dem Schlüssel `<marke>-<reparatur>` hochladen, z. B. `google-display`,
   `google-back`, `samsung-battery`. Dann sehen alle Handys dieser Marke dieses Foto, die übrigen Reparaturen behalten
   das allgemeine.
+- **Gerätefoto (Modellseite und Preisrechner):** Die Website nimmt das erste, das es gibt:
+  1. ein Foto genau dieses Modells: im Gerät unter „Foto“ hochladen (es landet automatisch in der Mediathek, unter
+     dem URL-Namen des Geräts, z. B. `google-pixel-9`);
+  2. ein Foto der Marke für diese Geräteart: in der Mediathek mit dem Schlüssel `<marke>-<geräteart>`, z. B.
+     `google-phone`, `samsung-tablet`, `apple-laptop` (Gerätearten: `phone`, `tablet`, `laptop`, `console`);
+  3. sonst das allgemeine Foto der Geräteart (`cat-phone` usw.).
+  Am Computer ist das Foto höchstens 440 Pixel breit und passt neben den Text, ohne über den Bildschirm zu ragen.
 - **Film:** **Website und Einstellungen → Einstellungen**: „Video im Kopfbereich“ (4:5, stumm, für Computer) und „Film für Handys und
   Tablets“ (9:16 mit Ton, hinter dem Knopf „Film ansehen“). Wenn Sie den Computer-Film austauschen, bitte auch das
   erste Bild ersetzen (Mediathek, Eintrag `hero-film`), sonst springt das Bild beim Start.

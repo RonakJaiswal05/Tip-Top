@@ -318,3 +318,52 @@ class ImageTests(SeededTestCase):
         self.assertEqual(repair_photo(snap, "phone", "Google", "battery"), snap["rimg"]["phone"].get("battery"))
         self.assertEqual(repair_photo(snap, "phone", "Samsung", "display"), snap["rimg"]["phone"].get("display"))
         self.assertNotEqual(repair_photo(snap, "tablet", "Google", "display"), "google-display")
+
+    def test_model_page_photo_model_then_brand_then_type(self):
+        from catalog.services import model_photo
+
+        def page_img():
+            cache.clear()
+            html = Client().get("/de/reparatur/google-pixel-9/").content.decode()
+            hero = html[html.index('class="hero mp-hero"'):]
+            return hero[:hero.index("</picture>")]
+
+        from content.models import MediaAsset
+
+        if not MediaAsset.objects.filter(key="cat-phone").exclude(image="").exists():
+            MediaAsset.objects.filter(key="cat-phone").delete()
+            self._asset("cat-phone")
+        self.assertIn("/cat-phone.", page_img())
+        self._asset("google-phone")
+        self.assertIn("/google-phone.", page_img())
+        self.assertIn("/cat-phone.", Client().get("/de/reparatur/samsung-galaxy-s24/").content.decode())  # other brands
+        self._asset("google-pixel-9")
+        html = page_img()
+        self.assertIn("/google-pixel-9.", html)
+        self.assertIn(" 400w", html)  # every size, not the raw upload
+        m = next(m for m in snapshot()["models"] if m["slug"] == "google-pixel-9")
+        self.assertEqual(model_photo(m, {"google-pixel-9": {}, "google-phone": {}}), "google-pixel-9")
+
+    def test_device_photo_upload_goes_to_the_media_library(self):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        from catalog.services import sync_model_photo
+        from content.models import MediaAsset
+
+        dm = DeviceModel.objects.get(slug="google-pixel-9")
+        buf = io.BytesIO()
+        Image.new("RGB", (1200, 1500), (10, 10, 10)).save(buf, "JPEG")
+        dm.photo = SimpleUploadedFile("pixel.jpg", buf.getvalue(), "image/jpeg")
+        dm.save()
+        sync_model_photo(dm)
+        a = MediaAsset.objects.get(key="google-pixel-9")
+        self.assertTrue(a.published)
+        self.assertEqual(a.variants["xs"]["w"], 400)
+        self.assertEqual(a.alt_de, dm.full_name("de"))
+        dm.photo = None
+        dm.save()
+        sync_model_photo(dm)
+        self.assertFalse(MediaAsset.objects.get(key="google-pixel-9").published)

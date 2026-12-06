@@ -59,7 +59,8 @@ def build() -> dict:
         "category__order", "brand__order", "sort_order", "name"
     ):
         row = {
-            "id": m.id, "cat": m.category.key, "brand": m.brand.name, "name": m.name, "slug": m.slug, "fl": m.flags(),
+            "id": m.id, "cat": m.category.key, "brand": m.brand.name, "bs": m.brand.slug, "name": m.name, "slug": m.slug,
+            "fl": m.flags(),
             "de": m.full_name("de"), "en": m.full_name("en"), "nde": m.base_name("de"), "nen": m.base_name("en"),
             "ct": m.console_type, "year": m.release_year, "photo": m.photo.url if m.photo else None,
         }
@@ -137,6 +138,44 @@ def repair_photos() -> dict:
         if own:
             out[f"brand:{name}"] = own
     return out
+
+
+CAT_IMG = {"phone": "cat-phone", "tablet": "cat-tablet", "laptop": "cat-laptop", "console": "cat-console"}
+
+
+def model_photo_keys(m: dict) -> list[str]:
+    """Where a model's picture comes from, best first (client, 6 Dec 2026: model-specific pictures, e.g. a Pixel on the
+    Pixel page): the model's own ("google-pixel-9" in the media library, or the device's "Foto" field), its brand's
+    for this device type ("google-phone", "samsung-tablet"), the device type's ("cat-phone")."""
+    return [m["slug"], f"{m.get('bs', '')}-{m['cat']}", CAT_IMG.get(m["cat"], "hero")]
+
+
+def model_photo(m: dict, imgs: dict) -> str:
+    return next((k for k in model_photo_keys(m) if k in imgs), "hero")
+
+
+def sync_model_photo(model: DeviceModel) -> None:
+    """A photo uploaded in the device's "Foto" field goes into the media library under the model's URL name, so it gets
+    the four sizes in AVIF/WebP/JPEG like every other picture. Removing it there hides the library copy."""
+    from django.core.files.base import ContentFile
+
+    from content.models import MediaAsset
+
+    if not model.photo:
+        MediaAsset.objects.filter(key=model.slug).update(published=False)
+        from core.cache import bump
+
+        bump()
+        return
+    model.photo.open("rb")
+    data = model.photo.read()
+    a = MediaAsset.objects.filter(key=model.slug).first() or MediaAsset(key=model.slug)
+    a.title = a.title or model.full_name("de")
+    a.alt_de = a.alt_de or model.full_name("de")
+    a.alt_en = a.alt_en or model.full_name("en")
+    a.published, a.generated = True, False
+    a.image.save(f"{model.slug}{Path(model.photo.name).suffix.lower() or '.jpg'}", ContentFile(data), save=False)
+    a.save()
 
 
 def repair_photo(snap: dict, cat: str, brand: str, key: str) -> str | None:

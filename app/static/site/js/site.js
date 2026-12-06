@@ -125,7 +125,7 @@ function loadCatalog() {
 function buildModels() {
   MODELS = {};
   for (const c of CATS) MODELS[c] = [];
-  for (const m of CAT.models) if (MODELS[m.cat]) MODELS[m.cat].push({ id:String(m.id), cat:m.cat, brand:m.brand, name:m.name, loc:lang === "de" ? m.nde : m.nen, full:m[lang], slug:m.slug, fl:m.fl || "", ct:m.ct || "", no:m.no || [], add:m.add || [] });
+  for (const m of CAT.models) if (MODELS[m.cat]) MODELS[m.cat].push({ id:String(m.id), cat:m.cat, brand:m.brand, bs:m.bs || "", name:m.name, loc:lang === "de" ? m.nde : m.nen, full:m[lang], slug:m.slug, fl:m.fl || "", ct:m.ct || "", no:m.no || [], add:m.add || [] });
   ALIASES = [];
   // Single everyday words never count as a model name on their own ("book a repair" is not a Surface Book).
   const seen = new Set();
@@ -371,6 +371,9 @@ function sideImgId() {
   const k = B.sel.map(s => s.key).reverse().find(x => ri(x));
   if (k) return ri(k);
   if (B.hoverKey && CAT_IMG[B.hoverKey]) return CAT_IMG[B.hoverKey];
+  // the model's own picture, else its brand's for this device type (client, 6 Dec 2026), else the device type's
+  const own = B.model && [B.model.slug, B.model.bs + "-" + B.cat].find(k => IMG[k]);
+  if (own) return own;
   if (B.cat) return CAT_IMG[B.cat];
   return "hero";
 }

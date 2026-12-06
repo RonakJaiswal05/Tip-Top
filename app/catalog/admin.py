@@ -280,6 +280,10 @@ class DeviceModelAdmin(RoleAdminMixin, admin.ModelAdmin):
         if not change and obj.price_level:
             obj.price_factor = LEVEL_FACTORS[obj.price_level]
         super().save_model(request, obj, form, change)
+        if "photo" in form.changed_data:
+            from .services import sync_model_photo
+
+            sync_model_photo(obj)
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

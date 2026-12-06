@@ -11,7 +11,7 @@
         <div class="row mp-cta"><a class="btn" href="#{{ hash }}={{ m.slug }}" data-open-builder data-model="{{ m.slug }}">{{ T.cta }}</a><a class="btn-wa" href="{{ wa_url }}" target="_blank" rel="noopener">{% ic "wa" 1.9 %}<span>{{ T.mp_wa }}</span></a></div>
         <div class="facts">{% for f in T.facts %}<span>{% ic "check" 2.4 %}{{ f }}</span>{% endfor %}</div>
       </div>
-      <div class="hero-media"><div class="hero-frame">{% if m.photo %}<figure class="ph notag loaded"><img src="{{ m.photo }}" alt="" width="1024" height="1536" fetchpriority="high"></figure>{% else %}{% ph img "notag" sizes="hero" eager=True high=True %}{% endif %}<span class="tag-open" data-open="{{ MAIN_SHOP.key }}"><span class="pulse{% if not main_status.0 %} off{% endif %}"></span>{{ main_status.1 }}</span></div>{% if sticker %}<span class="stk wait" style="--d:.4s"><small>{{ sticker.0 }}</small><b>{{ sticker.1 }}</b></span>{% endif %}</div>
+      <div class="hero-media"><div class="hero-frame">{% ph img "notag" sizes="mp" eager=True high=True %}<span class="tag-open" data-open="{{ MAIN_SHOP.key }}"><span class="pulse{% if not main_status.0 %} off{% endif %}"></span>{{ main_status.1 }}</span></div>{% if sticker %}<span class="stk wait" style="--d:.4s"><small>{{ sticker.0 }}</small><b>{{ sticker.1 }}</b></span>{% endif %}</div>
     </div>
   </section>
 

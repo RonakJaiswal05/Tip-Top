@@ -23,7 +23,7 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
 | 14 | Lawyer's review of the new privacy section "Karte von Google Maps (erst nach Klick)" | Part of the legal review before launch | Live on the site as drafted by the chat |
 | 15 | Google AdSense: yes or no, and the publisher ID (`ca-pub-…`) | Ads on a repair shop's site can show competitors and slow the page; the privacy policy and cookie policy need an AdSense section first (lawyer) | Panel built (Settings → Google AdSense), switched off. When on, ads load only after "Marketing" consent; `/ads.txt` is generated |
 | 16 | Lawyer's review: a privacy section for repair tickets and the status page | New processing: ticket data (device, repair, price, name, phone) and a public page that shows the device and status to anyone with the number | Built, legal texts not changed (needs your OK and the lawyer). The page shows no name or phone, is not indexed, rate-limited, gone 30 days after pickup |
-| 17 | Real photos per brand (e.g. Google Pixel) and an iPhone 16 Pro Max photo for "Backcover" | Client asked for model-specific pictures | Mechanism built (a photo named `google-display` etc. shows for that brand's phones); the pictures themselves are requested from the chat (CLAUDE.md) or the client |
+| 17 | Real photos per brand (e.g. Google Pixel) and an iPhone 16 Pro Max photo for "Backcover" | Client asked for model-specific pictures | Mechanism built: repair photos per brand (`google-display` …) and device photos per model or brand on model pages and in the calculator (device "Foto" field, or `google-phone` in the media library). The pictures themselves are requested from the chat (CLAUDE.md) or the client; until then every phone page shows the general `cat-phone` photo |
 | 12 | Legal placeholders: shipping partner, mail-in flat fee, storage period and fee, data protection officer, BFSG exemption | Privacy policy, AGB, accessibility statement | Yellow placeholders; every legal page shows the "have it checked by a lawyer" note |
 
 ## Needs Ronak
@@ -82,6 +82,11 @@ tickets, parts per device, SEO, AdSense, layout, repair order, images) and the w
   - Images: four sizes per photo (400, 760, 1100, 1600 px) in AVIF, WebP and JPEG; small cards and 3× phones no
     longer load the 1600 px file, and the calculator's side photo is not downloaded on phones (where it's hidden).
     `manage.py make_variants` creates missing sizes and runs on every deploy.
+  - Model pages: the device photo was 577×721 px on a 1280×800 screen (taller than the screen) and the same generic
+    photo for every phone. Now at most 440 px wide and never taller than the first screen on computers, and chosen
+    per model, then per brand and device type, then the general one. A photo uploaded in the device's "Foto" field
+    goes into the media library under the model's URL name, so it gets the four sizes (before, it was sent at full
+    size).
   - SEO settings: home title and description (DE/EN), Search Console verification tag (home page only), share image.
 - Workshop film v2 (3 Dec): the chat's `hero-film.jpg` is 720×1280 (the phone film's first frame); the seed crops it
   to 4:5 so it matches the desktop film's first frame.
