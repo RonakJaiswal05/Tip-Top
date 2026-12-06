@@ -96,7 +96,9 @@ MaxAuthTries 4
 X11Forwarding no
 EOF
   sshd -t && systemctl reload ssh || systemctl reload sshd || true
-  sshd -T | grep -qx "passwordauthentication no" && sshd -T | grep -qx "permitrootlogin no" \
+  # read the effective config once: "sshd -T | grep -q" fails under pipefail (grep stops early, sshd gets SIGPIPE)
+  eff="$(sshd -T 2>/dev/null || true)"
+  grep -qx "passwordauthentication no" <<<"$eff" && grep -qx "permitrootlogin no" <<<"$eff" \
     || echo "!! SSH hardening did not take effect: check /etc/ssh/sshd_config and sshd_config.d" >&2
 else
   echo "!! SSH hardening skipped: give ADMIN_USER and ADMIN_PUBKEY so you can't be locked out." >&2
@@ -112,6 +114,10 @@ ufw --force enable >/dev/null
 
 log "fail2ban"
 install -m 644 "${HERE}/fail2ban/tiptop.local" /etc/fail2ban/jail.d/tiptop.local
+# the nginx-limit-req jail refuses to start (and takes fail2ban down with it) until its log files exist
+for e in staging production; do
+  [ -e "/var/log/nginx/tiptop-${e}.error.log" ] || install -m 640 -o www-data -g adm /dev/null "/var/log/nginx/tiptop-${e}.error.log"
+done
 systemctl enable --now fail2ban >/dev/null
 systemctl restart fail2ban
 
