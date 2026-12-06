@@ -42,8 +42,10 @@ log "Ubuntu ${VERSION_ID} (${VERSION_CODENAME})"
 # ---------------------------------------------------------------- packages
 log "Packages"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
-apt-get install -y -q --no-install-recommends \
+# a fresh VPS runs its first automatic updates right away: wait for the package lock instead of failing
+APT="apt-get -o DPkg::Lock::Timeout=600"
+$APT update -q
+$APT install -y -q --no-install-recommends \
   nginx postgresql postgresql-contrib redis-server certbot python3-certbot-nginx \
   ufw fail2ban python3-systemd unattended-upgrades apt-listchanges git curl ca-certificates rsync pipx \
   build-essential libpq-dev gettext apache2-utils logrotate jq
@@ -170,6 +172,11 @@ if [ -n "${REPO_URL}" ] && [ ! -f "${BASE}/.ssh/id_ed25519" ]; then
 fi
 
 gen() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
+# automatic updates may restart PostgreSQL at any moment (Hostinger, 6 Dec 2026): wait until it answers
+pg_ready() {
+  for _ in $(seq 1 60); do sudo -u postgres psql -qtAc "SELECT 1" >/dev/null 2>&1 && return 0; sleep 2; done
+  echo "PostgreSQL is not answering" >&2; return 1
+}
 
 for ENVNAME in production staging; do
   log "Environment ${ENVNAME}"
@@ -191,6 +198,7 @@ for ENVNAME in production staging; do
     chmod 640 "${ENVFILE}"
   fi
   DBPASS="$(sed -n 's|^DATABASE_URL=postgres://[^:]*:\([^@]*\)@.*|\1|p' "${ENVFILE}")"
+  pg_ready
   sudo -u postgres psql -qtAc "SELECT 1 FROM pg_roles WHERE rolname='${DB}'" | grep -q 1 \
     || sudo -u postgres psql -qc "CREATE ROLE ${DB} LOGIN PASSWORD '${DBPASS}'"
   sudo -u postgres psql -qtAc "SELECT 1 FROM pg_database WHERE datname='${DB}'" | grep -q 1 \
