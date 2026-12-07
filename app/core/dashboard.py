@@ -74,6 +74,7 @@ def dashboard_context(request) -> dict:
     if tech_only:
         tickets = tickets.filter(assignee=user)
     ctx.update({"tickets_open": tickets.count(), "tickets_ready": tickets.filter(status="ready").count()})
+    ctx.update(counter_context(request, now, tickets, actionable))
     if not tech_only:
         nowb = datetime.now(BERLIN)
         shops = list(Shop.objects.filter(active=True).prefetch_related("hours"))
@@ -82,9 +83,9 @@ def dashboard_context(request) -> dict:
         for sp in SpecialHours.objects.filter(date__gte=nowb.date(), date__lte=horizon).select_related("shop"):
             upcoming.append((sp.date, str(sp)))
         for h in Holiday.objects.filter(date__gte=nowb.date(), date__lte=horizon, closed=True):
-            upcoming.append((h.date, f"{h.date:%d.%m.%Y} Feiertag: {h.name_de} (beide Filialen geschlossen)"))
+            upcoming.append((h.date, f"{h.date:%d.%m.%Y} Feiertag: {h.name_de} (Laden geschlossen)"))
         ctx.update({
-            "shops": [{"name": s.area, "status": _status(s, nowb), "rating": s.rating, "count": s.rating_count,
+            "shops": [{"name": s.area, "status": (st := _status(s, nowb)), "open": st.startswith("Geöffnet"), "rating": s.rating, "count": s.rating_count,
                        "fetched": s.rating_fetched_at, "error": s.rating_error} for s in shops],
             "upcoming": [x[1] for x in sorted(upcoming)],
             "placeholder_prices": Price.objects.filter(source=PriceSource.PLACEHOLDER).count(),
@@ -94,6 +95,61 @@ def dashboard_context(request) -> dict:
             "legal_unapproved": LegalPageVersion.objects.filter(status="published", lawyer_approved=False).count(),
         })
     return ctx
+
+
+BOARD = ["received", "diagnosis", "parts", "in_repair", "ready"]  # the open statuses, in the order a repair goes
+BOARD_CARDS = 6  # cards per column; the rest behind "weitere"
+GREETINGS = [(11, "Guten Morgen"), (18, "Guten Tag"), (24, "Guten Abend")]
+
+
+def since(dt, now) -> str:
+    """How long a device has been in the shop, the way you'd say it at the counter."""
+    dt = timezone.localtime(dt)
+    days = (now.date() - dt.date()).days
+    if days <= 0:
+        return f"seit heute {dt:%H:%M}"
+    if days == 1:
+        return "seit gestern"
+    return f"seit {days} Tagen"
+
+
+def waited(dt, now) -> str:
+    """How long a request has been waiting: "seit 3 Std.", "seit 2 Tagen"."""
+    hours = int((now - dt).total_seconds() // 3600)
+    if hours < 24:
+        return f"seit {max(hours, 1)} Std."
+    days = hours // 24
+    return "seit 1 Tag" if days == 1 else f"seit {days} Tagen"
+
+
+def counter_context(request, now, tickets, actionable) -> dict:
+    """The start page (7 Dec 2026): the devices in the shop by status, new requests, the counter actions."""
+    from leads.models import RepairTicket
+
+    user = request.user
+    labels = dict(RepairTicket.Status.choices)
+    counts = dict(tickets.values_list("status").annotate(n=Count("id")))
+    rows = {}
+    for t in tickets.filter(status__in=BOARD).select_related("device_model__brand").order_by("created_at"):
+        rows.setdefault(t.status, []).append(t)
+    board = []
+    for key in BOARD:
+        items = rows.get(key, [])
+        board.append({"key": key, "label": labels[key], "n": counts.get(key, 0), "more": max(0, len(items) - BOARD_CARDS),
+                      "items": [{"t": t, "since": since(t.created_at, now)} for t in items[:BOARD_CARDS]]})
+    new = actionable.filter(status="new").order_by("-created_at")
+    late = now - timedelta(hours=2)
+    first = (user.first_name or user.get_username()).strip()
+    return {
+        "greeting": next(g for h, g in GREETINGS if now.hour < h), "first_name": first, "now": now,
+        "board": board, "board_total": sum(c["n"] for c in board),
+        "new_requests": [{"r": r, "late": r.created_at <= late, "wait": waited(r.created_at, now)} for r in new[:8]], "new_n": new.count(),
+        "can": {
+            "ticket_add": user.has_perm("leads.add_repairticket"), "tickets": user.has_perm("leads.view_repairticket"),
+            "contract_add": user.has_perm("leads.add_purchasecontract"), "requests": user.has_perm("leads.view_request"),
+            "prices": user.has_perm("catalog.change_price"),
+        },
+    }
 
 
 def dashboard_poll(request):

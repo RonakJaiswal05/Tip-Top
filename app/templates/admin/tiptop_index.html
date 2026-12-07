@@ -1,37 +1,112 @@
-{% extends "admin/index.html" %}{% load static %}
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/tiptop/admin.css' %}">{% endblock %}
+{% extends "admin/index.html" %}{% load static %}{% comment %}
+Start page (7 Dec 2026): the shop counter. Devices in the shop by status, new requests from the website, the counter
+actions; the day's figures (A2) below. The menu is on the left as on every other page (on phones at the bottom).
+{% endcomment %}
+{% block bodyclass %}{{ block.super }} tt-start{% endblock %}
+{% block coltype %}colM{% endblock %}
+{% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block sidebar %}{% endblock %}
 {% block content %}
 {% if dash %}
-<div class="tt-dash">
-  {% if stale %}<p class="errornote">{{ stale }} Anfrage(n) seit über 24 Stunden ohne Status. <a href="{% url 'admin:leads_request_changelist' %}?wartet=24h">Ansehen</a></p>{% endif %}
-  {% if not tech_only %}{% if placeholder_prices %}<p class="errornote">{{ placeholder_prices }} Preise sind noch Platzhalter aus dem Prototyp. <a href="{% url 'admin:catalog_price_import' %}">Preisliste importieren</a></p>{% endif %}
-  {% if unsent_confirmations %}<p class="errornote">{{ unsent_confirmations }} Widerrufsbestätigung(en) noch nicht gesendet. <a href="{% url 'admin:leads_withdrawal_changelist' %}">Prüfen</a></p>{% endif %}{% endif %}
-  <div class="tt-cards">
-    <div class="tt-card"><h3>Heute</h3><b>{{ today_total }}</b><small>{% for c in today %}{{ c.label }} {{ c.n }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div>
-    <div class="tt-card"><h3>Diese Woche</h3><b>{{ week_total }}</b><small>{% for c in week %}{{ c.label }} {{ c.n }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div>
-    <div class="tt-card{% if waiting_n %} alert{% endif %}"><h3>Wartet über 2 Stunden</h3><b>{{ waiting_n }}</b><small><a href="{% url 'admin:leads_request_changelist' %}?wartet=2h">Liste öffnen</a></small></div>
-    <div class="tt-card"><h3>Geräte in Reparatur</h3><b>{{ tickets_open }}</b><small>{{ tickets_ready }} abholbereit · <a href="{% url 'admin:leads_repairticket_changelist' %}">Aufträge</a> · <a href="{% url 'admin:leads_repairticket_add' %}">Neuer Auftrag</a></small></div>
-    <div class="tt-card"><h3>Zu Buchungen geworden (30 Tage)</h3><b>{% if booking_rate is not None %}{{ booking_rate }} %{% else %}–{% endif %}</b><small>von {{ total30 }} Anfragen</small></div>
-    {% if not tech_only %}{% for s in shops %}<div class="tt-card"><h3>{{ s.name }}</h3><b style="font-size:18px">{{ s.status }}</b><small>Google {{ s.rating|default:"–" }} ({{ s.count|default:"–" }}){% if s.fetched %}, Stand {{ s.fetched|date:"d.m.Y" }}{% endif %}{% if s.error %}<br>Abruffehler: {{ s.error }}{% endif %}</small></div>{% endfor %}{% endif %}
+<div class="tt-counter">
+  <div class="tt-top">
+    <div class="tt-hello">
+      <h1>{{ greeting }}, {{ first_name }}</h1>
+      <p>{{ now|date:"l, j. F Y" }}{% for s in shops %} <span class="tt-open{% if s.open %} on{% endif %}">{{ s.status }}</span>{% endfor %}</p>
+    </div>
+    <div class="tt-actions">
+      {% if can.tickets %}<form class="tt-find" action="{% url 'admin:leads_repairticket_changelist' %}" method="get" role="search">
+        <label for="tt-q" class="visually-hidden">Auftrag suchen</label>
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+        <input id="tt-q" name="q" type="search" placeholder="Nummer, Name oder Telefon" autocomplete="off" spellcheck="false">
+      </form>{% endif %}
+      {% if can.ticket_add %}<a class="tt-btn tt-primary" href="{% url 'admin:leads_repairticket_add' %}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>Neuer Reparaturauftrag</a>{% endif %}
+      {% if can.contract_add %}<a class="tt-btn" href="{% url 'admin:leads_purchasecontract_add' %}">Ankauf an der Theke</a>{% endif %}
+      {% if can.requests %}<a class="tt-btn" href="{% url 'admin:leads_request_changelist' %}?art=actionable&amp;status__exact=new">Anfragen{% if new_n %} <span class="tt-count">{{ new_n }}<span class="visually-hidden"> neu</span></span>{% endif %}</a>{% endif %}
+    </div>
   </div>
-  <div class="tt-grid2">
-    <div class="module"><h2>Rückrufe und Anfragen, die warten</h2><table class="tt-table">
-      {% for r in waiting %}<tr><td class="tt-late">{{ r.created_at|date:"d.m. H:i" }}</td><td>{{ r.get_kind_display }}</td><td><a href="{% url 'admin:leads_request_change' r.pk %}">{{ r.name|default:"–" }}</a></td><td>{% if r.phone %}<a href="tel:{{ r.phone }}">{{ r.phone }}</a>{% endif %}</td><td>{{ r.device }}</td></tr>
-      {% empty %}<tr><td>Nichts offen.</td></tr>{% endfor %}</table></div>
-    <div class="module"><h2>Diesen Monat am häufigsten angefragt</h2><table class="tt-table"><tr><th>Modell</th><th>Anzahl</th></tr>
-      {% for m in top_models %}<tr><td>{{ m.0 }}</td><td>{{ m.1 }}</td></tr>{% empty %}<tr><td colspan="2">Noch keine Daten.</td></tr>{% endfor %}
-      <tr><th>Reparatur</th><th>Anzahl</th></tr>
-      {% for m in top_repairs %}<tr><td>{{ m.0 }}</td><td>{{ m.1 }}</td></tr>{% empty %}<tr><td colspan="2">Noch keine Daten.</td></tr>{% endfor %}</table></div>
-    {% if not tech_only %}<div class="module"><h2>Sonderöffnungszeiten und Feiertage (3 Wochen)</h2><ul>{% for u in upcoming %}<li>{{ u }}</li>{% empty %}<li>Keine.</li>{% endfor %}</ul>
-      <p><a href="{% url 'admin:shops_specialhours_add' %}">Sonderöffnungszeit eintragen</a></p></div>
-    <div class="module"><h2>Zu erledigen</h2><ul>
-      <li>Offene Erstattungen nach Widerruf: <a href="{% url 'admin:leads_withdrawal_changelist' %}?refund_status__exact=open">{{ open_refunds }}</a></li>
-      <li>Anfragen mit Google-Sheets-Fehler: {{ sheet_errors }}</li>
-      <li>Veröffentlichte Rechtstexte ohne anwaltliche Prüfung: <a href="{% url 'admin:legal_legalpageversion_changelist' %}?status__exact=published&amp;lawyer_approved__exact=0">{{ legal_unapproved }}</a></li>
-    </ul></div>{% endif %}
+
+  {% if unsent_confirmations %}<p class="tt-alert"><b>{{ unsent_confirmations }} Widerrufsbestätigung{{ unsent_confirmations|pluralize:",en" }} noch nicht gesendet.</b> Der Kunde muss sie sofort per E-Mail bekommen. <a href="{% url 'admin:leads_withdrawal_changelist' %}">Widerrufe prüfen</a></p>{% endif %}
+
+  {% if can.tickets %}<section class="tt-sec" aria-labelledby="tt-board-h">
+    <div class="tt-head">
+      <h2 id="tt-board-h">Geräte im Laden <span class="tt-n">{{ board_total }}</span></h2>
+      <a href="{% url 'admin:leads_repairticket_changelist' %}">Alle Aufträge</a>
+    </div>
+    {% if board_total %}<div class="tt-board">
+      {% for col in board %}<div class="tt-col tt-s-{{ col.key }}">
+        <h3><span class="tt-dot" aria-hidden="true"></span>{{ col.label }} <span class="tt-n{% if col.n %} has{% endif %}">{{ col.n }}</span></h3>
+        {% if col.items %}<ul>
+          {% for i in col.items %}<li><a class="tt-ticket" href="{% url 'admin:leads_repairticket_change' i.t.pk %}">
+            <span class="tt-no">{{ i.t.number }}</span>
+            <b>{{ i.t.device_label|default:"Gerät ohne Namen" }}</b>
+            {% if i.t.repair %}<span class="tt-rep">{{ i.t.repair }}</span>{% endif %}
+            <span class="tt-meta">{% if i.t.name %}{{ i.t.name }} · {% endif %}{{ i.since }}</span>
+          </a></li>{% endfor %}
+        </ul>{% else %}<p class="tt-none">Keine</p>{% endif %}
+        {% if col.more %}<a class="tt-more" href="{% url 'admin:leads_repairticket_changelist' %}?status__exact={{ col.key }}">{{ col.more }} weitere</a>{% endif %}
+      </div>{% endfor %}
+    </div>{% else %}<div class="tt-empty">
+      <p><b>Gerade ist kein Gerät zur Reparatur im Laden.</b> Gibt ein Kunde ein Gerät ab: Neuer Reparaturauftrag, speichern, Abholschein drucken. Der Kunde sieht den Stand dann unter seiner Auftragsnummer auf der Website.</p>
+      {% if can.ticket_add %}<a class="tt-btn tt-primary" href="{% url 'admin:leads_repairticket_add' %}">Neuer Reparaturauftrag</a>{% endif %}
+    </div>{% endif %}
+  </section>{% endif %}
+
+  <div class="tt-split">
+    {% if can.requests %}<section class="tt-sec" aria-labelledby="tt-req-h">
+      <div class="tt-head">
+        <h2 id="tt-req-h">Neue Anfragen <span class="tt-n{% if new_n %} hot{% endif %}">{{ new_n }}</span></h2>
+        <a href="{% url 'admin:leads_request_changelist' %}?art=actionable">Alle Anfragen</a>
+      </div>
+      {% if new_requests %}<ul class="tt-reqs">
+        {% for x in new_requests %}{% with r=x.r %}<li{% if x.late %} class="late"{% endif %}>
+          <span class="tt-badge tt-k-{{ r.kind }}">{{ r.get_kind_display }}</span>
+          <a class="tt-who-l" href="{% url 'admin:leads_request_change' r.pk %}"><b>{{ r.name|default:"Ohne Namen" }}</b>{% if r.device %}<span>{{ r.device }}</span>{% endif %}</a>
+          <span class="tt-when">{% if x.late %}wartet {{ x.wait }}{% else %}{{ r.created_at|date:"d.m. H:i" }}{% endif %}</span>
+          {% if r.phone %}<a class="tt-call" href="tel:{{ r.phone }}">{{ r.phone }}</a>{% else %}<span class="tt-call"></span>{% endif %}
+        </li>{% endwith %}{% endfor %}
+      </ul>
+      {% if new_n > new_requests|length %}<a class="tt-more" href="{% url 'admin:leads_request_changelist' %}?art=actionable&amp;status__exact=new">Alle {{ new_n }} neuen Anfragen</a>{% endif %}
+      {% else %}<p class="tt-quiet">Keine neuen Anfragen. Rückrufwünsche, Preisanfragen und Ankauf-Fotos von der Website erscheinen hier von selbst.</p>{% endif %}
+    </section>{% endif %}
+
+    {% if not tech_only %}<section class="tt-sec tt-side" aria-labelledby="tt-todo-h">
+      <h2 id="tt-todo-h">Zu erledigen</h2>
+      <ul class="tt-todo">
+        {% if open_refunds %}<li><a href="{% url 'admin:leads_withdrawal_changelist' %}?refund_status__exact=open">Erstattungen nach Widerruf</a><span class="tt-n">{{ open_refunds }}</span></li>{% endif %}
+        {% if legal_unapproved %}<li><a href="{% url 'admin:legal_legalpageversion_changelist' %}?status__exact=published&amp;lawyer_approved__exact=0">Rechtstexte ohne anwaltliche Prüfung</a><span class="tt-n">{{ legal_unapproved }}</span></li>{% endif %}
+        {% if placeholder_prices %}<li><a href="{% url 'admin:catalog_price_import' %}">Preise sind noch Platzhalter: Preisliste importieren</a><span class="tt-n">{{ placeholder_prices }}</span></li>{% endif %}
+        {% if sheet_errors %}<li><span>Anfragen mit Google-Sheets-Fehler</span><span class="tt-n">{{ sheet_errors }}</span></li>{% endif %}
+        {% if not open_refunds and not legal_unapproved and not placeholder_prices and not sheet_errors %}<li class="tt-quiet">Nichts offen.</li>{% endif %}
+      </ul>
+      <h2>Laden</h2>
+      {% for s in shops %}<p class="tt-shop"><span class="tt-open{% if s.open %} on{% endif %}">{{ s.status }}</span><br>Google {{ s.rating|default:"–" }} aus {{ s.count|default:"–" }} Bewertungen{% if s.fetched %}, Stand {{ s.fetched|date:"d.m.Y" }}{% endif %}{% if s.error %}<br>Abruffehler: {{ s.error }}{% endif %}</p>{% endfor %}
+      <p class="tt-sub-h">Sonderöffnungszeiten und Feiertage (3 Wochen)</p>
+      <ul class="tt-plain">{% for u in upcoming %}<li>{{ u }}</li>{% empty %}<li class="tt-quiet">Keine.</li>{% endfor %}</ul>
+      <a href="{% url 'admin:shops_specialhours_add' %}">Sonderöffnungszeit eintragen</a>
+    </section>{% endif %}
   </div>
+
+  <section class="tt-sec tt-figures" aria-labelledby="tt-fig-h">
+    <div class="tt-head"><h2 id="tt-fig-h">Überblick</h2></div>
+    <dl class="tt-figs">
+      <div><dt>Anfragen heute</dt><dd><b>{{ today_total }}</b> <span>{% for c in today %}{{ c.label }} {{ c.n }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></dd></div>
+      <div><dt>Diese Woche</dt><dd><b>{{ week_total }}</b> <span>{% for c in week %}{{ c.label }} {{ c.n }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></dd></div>
+      <div{% if waiting_n %} class="warn"{% endif %}><dt>Rückrufe und Anfragen, die über 2 Stunden warten</dt><dd><b>{{ waiting_n }}</b> {% if waiting_n %}<a href="{% url 'admin:leads_request_changelist' %}?wartet=2h">ansehen</a>{% endif %}</dd></div>
+      <div><dt>Zu Buchungen geworden (30 Tage)</dt><dd><b>{% if booking_rate is not None %}{{ booking_rate }} %{% else %}–{% endif %}</b> <span>von {{ total30 }} Anfragen</span></dd></div>
+    </dl>
+    <div class="tt-tops">
+      <div><h3>Diesen Monat am häufigsten angefragt: Geräte</h3><ol>{% for m in top_models %}<li><span>{{ m.0 }}</span><b>{{ m.1 }}</b></li>{% empty %}<li class="tt-quiet">Noch keine Anfragen diesen Monat.</li>{% endfor %}</ol></div>
+      <div><h3>Reparaturen</h3><ol>{% for m in top_repairs %}<li><span>{{ m.0 }}</span><b>{{ m.1 }}</b></li>{% empty %}<li class="tt-quiet">Noch keine Anfragen diesen Monat.</li>{% endfor %}</ol></div>
+    </div>
+  </section>
+
+  <nav class="tt-menu-phone" aria-label="Alle Bereiche">
+    <h2>Alle Bereiche</h2>
+    {% include "admin/app_list.html" with app_list=app_list show_changelinks=False %}
+  </nav>
 </div>
 {% endif %}
-{{ block.super }}
 <script src="{% static 'admin/tiptop/dashboard.js' %}"></script>
 {% endblock %}

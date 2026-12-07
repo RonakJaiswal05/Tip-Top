@@ -1,0 +1,5 @@
+{% extends "admin/change_list.html" %}{% comment %}
+List pages (7 Dec 2026): the plain name ("Reparaturaufträge") instead of Django's "Reparaturauftrag zur Änderung auswählen".
+{% endcomment %}
+{% block content_title %}<h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>{% endblock %}
+{% block title %}{{ cl.opts.verbose_name_plural|capfirst }} | {{ site_title|default:"TipTop Admin" }}{% endblock %}

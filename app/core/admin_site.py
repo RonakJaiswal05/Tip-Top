@@ -105,6 +105,15 @@ class TipTopAdminSite(admin.AdminSite):
         request.current_app = self.name
         return TipTopLoginView.as_view(extra_context=context)(request)
 
+    def get_app_list(self, request, app_label=None):
+        """Menu and start page: grouped by the owner's work (core.admin_menu). App pages keep Django's own list."""
+        app_list = super().get_app_list(request, app_label)
+        if app_label is not None:
+            return app_list
+        from .admin_menu import grouped_app_list
+
+        return grouped_app_list(app_list, request)
+
     def index(self, request, extra_context=None):
         from .dashboard import dashboard_context
 

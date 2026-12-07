@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T12:00:00Z",
+  "title": "Design System: TipTop Service 24 admin",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "neutral", "displayName": "Shop Ink", "tonalRamp": ["#0A0B10", "#12141C", "#2C3140", "#363A46", "#5A6070", "#8A909C", "#C9CED7", "#F1F3F6"] },
+      "paper": { "role": "neutral", "displayName": "Paper" },
+      "fog": { "role": "neutral", "displayName": "Fog", "tonalRamp": ["#5A6070", "#8A909C", "#C9CED7", "#E3E6EB", "#E6E9EE", "#F1F3F6", "#F7F8FA", "#FFFFFF"] },
+      "fog-hover": { "role": "neutral", "displayName": "Fog Hover" },
+      "darkened-bg": { "role": "neutral", "displayName": "Darkened" },
+      "line": { "role": "neutral", "displayName": "Hairline" },
+      "line-strong": { "role": "neutral", "displayName": "Strong Line" },
+      "quiet": { "role": "neutral", "displayName": "Quiet" },
+      "body-medium": { "role": "neutral", "displayName": "Medium" },
+      "ink-hover": { "role": "neutral", "displayName": "Ink Hover" },
+      "cobalt": { "role": "primary", "displayName": "Counter Cobalt", "tonalRamp": ["#141E66", "#1B2A99", "#2236C8", "#3048F0", "#5A6EF3", "#8C9AF7", "#C2CAFB", "#EEF1FF"] },
+      "cobalt-dark": { "role": "primary", "displayName": "Deep Cobalt" },
+      "cobalt-soft": { "role": "primary", "displayName": "Cobalt Mist" },
+      "lemon": { "role": "secondary", "displayName": "New Lemon", "tonalRamp": ["#5C4E00", "#8A7400", "#B89C00", "#E6C400", "#FFE14D", "#FFEB85", "#FFF6CC", "#FFFBEB"] },
+      "selected-row": { "role": "secondary", "displayName": "Selected Row" },
+      "status-received": { "role": "tertiary", "displayName": "Slate (Angenommen)" },
+      "status-diagnosis": { "role": "tertiary", "displayName": "Ochre (Diagnose läuft)" },
+      "status-parts": { "role": "tertiary", "displayName": "Amber (Wartet auf Ersatzteil)" },
+      "status-in-repair": { "role": "tertiary", "displayName": "Violet (In Reparatur)" },
+      "status-ready": { "role": "tertiary", "displayName": "Workshop Green (Abholbereit)" },
+      "status-ready-bg": { "role": "tertiary", "displayName": "Ready Mint" },
+      "status-done": { "role": "tertiary", "displayName": "Spent Grey (Abgeholt)" },
+      "open-dot": { "role": "functional", "displayName": "Open Dot" },
+      "closed-dot": { "role": "functional", "displayName": "Closed Dot" },
+      "error": { "role": "functional", "displayName": "Error Red" },
+      "error-dark": { "role": "functional", "displayName": "Error Red Deep" },
+      "error-bg": { "role": "functional", "displayName": "Error Wash" },
+      "error-border": { "role": "functional", "displayName": "Error Border" },
+      "warning-bg": { "role": "functional", "displayName": "Warning Wash" },
+      "whatsapp": { "role": "functional", "displayName": "WhatsApp Green" },
+      "whatsapp-dark": { "role": "functional", "displayName": "WhatsApp Green Deep" }
+    },
+    "typographyMeta": {
+      "greeting": { "displayName": "Greeting", "purpose": "Start page greeting only (font-stretch 112%)." },
+      "headline": { "displayName": "Headline", "purpose": "Page title of every admin screen (font-stretch 112%)." },
+      "title": { "displayName": "Title", "purpose": "Start page section headings (font-stretch 108%)." },
+      "body": { "displayName": "Body", "purpose": "Fields, buttons, menu items, ticket device names. Root is 17px (106.25%); tabular numbers everywhere." },
+      "body-small": { "displayName": "Body small", "purpose": "Header links, breadcrumbs, module and board column heads." },
+      "label": { "displayName": "Label", "purpose": "Menu group captions, table heads, filter headings, counts. Sentence case, no tracking." },
+      "meta": { "displayName": "Meta", "purpose": "Ticket card meta line; ticket number at 700 with +0.02em in the status colour." }
+    },
+    "shadows": [
+      { "name": "ticket-card", "value": "0px 0px 0px 1px oklch(0 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.06), 0px 2px 4px 0px oklch(0 0 0 / 0.04)", "purpose": "Order cards on the status board at rest." },
+      { "name": "ticket-card-hover", "value": "0px 0px 0px 1px oklch(0 0 0 / 0.08), 0px 1px 2px -1px oklch(0 0 0 / 0.08), 0px 2px 4px 0px oklch(0 0 0 / 0.06)", "purpose": "Order card under the pointer." },
+      { "name": "primary-glow", "value": "0 2px 6px rgba(48,72,240,.28)", "purpose": "The cobalt counter button only." },
+      { "name": "current-item", "value": "0 1px 2px rgba(18,20,28,.08)", "purpose": "Current menu item and Startseite, paper lifted off fog." },
+      { "name": "sign-in-card", "value": "0 12px 40px rgba(18,20,28,.12)", "purpose": "The login box only." }
+    ],
+    "motion": [
+      { "name": "colour-transition", "value": "background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out", "purpose": "Links and buttons, only under prefers-reduced-motion: no-preference." },
+      { "name": "press", "value": "transform: translateY(1px)", "purpose": "Counter buttons on :active." }
+    ],
+    "breakpoints": [
+      { "name": "filter-narrow", "value": "1300px" },
+      { "name": "board-3", "value": "1180px" },
+      { "name": "stack-split", "value": "1100px" },
+      { "name": "tablet", "value": "1024px" },
+      { "name": "phone", "value": "767px" },
+      { "name": "small-phone", "value": "480px" }
+    ],
+    "layout": {
+      "headerHeight": "56px",
+      "menuWidth": "264px",
+      "counterMaxWidth": "1480px",
+      "focusRing": "3px solid #3048F0, offset 2px; fields: border #3048F0 plus 3px rgba(48,72,240,.22) outline",
+      "colorScheme": "light only"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary counter button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one cobalt action per view, e.g. Neuer Reparaturauftrag.",
+      "html": "<a class=\"ds-btn ds-btn-primary\" href=\"#\"><svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" width=\"18\" height=\"18\"><path d=\"M10 4v12M4 10h12\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg>Neuer Reparaturauftrag</a>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:46px;box-sizing:border-box;padding:0 16px;border-radius:10px;border:1px solid #C9CED7;background:#fff;color:#12141C;font:700 15px/1 Archivo,system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:background-color .15s ease-out,border-color .15s ease-out}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:3px solid #3048F0;outline-offset:2px}.ds-btn-primary{background:#3048F0;border-color:#3048F0;color:#fff;box-shadow:0 2px 6px rgba(48,72,240,.28)}@media (hover:hover){.ds-btn-primary:hover{background:#2236C8;border-color:#2236C8}}"
+    },
+    {
+      "name": "Counter button with new count",
+      "kind": "button",
+      "refersTo": "button-counter",
+      "description": "Secondary counter action; lemon pill only when there is something new.",
+      "html": "<a class=\"ds-btn2\" href=\"#\">Anfragen <span class=\"ds-count\">5</span></a>",
+      "css": ".ds-btn2{display:inline-flex;align-items:center;gap:8px;height:46px;box-sizing:border-box;padding:0 16px;border-radius:10px;border:1px solid #C9CED7;background:#fff;color:#12141C;font:700 15px/1 Archivo,system-ui,sans-serif;text-decoration:none}@media (hover:hover){.ds-btn2:hover{background:#F1F3F6}}.ds-btn2:focus-visible{outline:3px solid #3048F0;outline-offset:2px}.ds-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#FFE14D;color:#12141C;font-size:13px;font-weight:800}"
+    },
+    {
+      "name": "WhatsApp status button",
+      "kind": "button",
+      "refersTo": "button-whatsapp",
+      "description": "The only green button; opens WhatsApp with a prefilled status text.",
+      "html": "<a class=\"ds-btn-wa\" href=\"#\">WhatsApp: Status senden</a>",
+      "css": ".ds-btn-wa{display:inline-block;padding:10px 16px;border-radius:8px;background:#11733A;color:#fff;font:600 15px/1.2 Archivo,system-ui,sans-serif;text-decoration:none}@media (hover:hover){.ds-btn-wa:hover{background:#0C5A2D}}.ds-btn-wa:focus-visible{outline:3px solid #3048F0;outline-offset:2px}"
+    },
+    {
+      "name": "Order search",
+      "kind": "input",
+      "refersTo": "input-search-counter",
+      "description": "Start page search by order number, name or phone.",
+      "html": "<label class=\"ds-find\"><svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" width=\"18\" height=\"18\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"m13 13 4.5 4.5\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg><input type=\"search\" placeholder=\"Nummer, Name oder Telefon\"></label>",
+      "css": ".ds-find{position:relative;display:inline-flex;align-items:center}.ds-find svg{position:absolute;left:12px;color:#5A6070;pointer-events:none}.ds-find input{width:300px;height:46px;box-sizing:border-box;padding:0 12px 0 38px;border:1px solid #C9CED7;border-radius:10px;font:15px Archivo,system-ui,sans-serif;color:#12141C;background:#fff}.ds-find input:focus{border-color:#3048F0;outline:3px solid rgba(48,72,240,.22);outline-offset:0}"
+    },
+    {
+      "name": "Status select",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Order page status field in the current status colour.",
+      "html": "<select class=\"ds-sel\" style=\"--c:#6B46C1\"><option>In Reparatur</option><option>Abholbereit</option></select>",
+      "css": ".ds-sel{padding:7px 8px;border:2px solid var(--c);border-radius:8px;color:var(--c);font:700 15px Archivo,system-ui,sans-serif;background:#fff;min-width:260px}.ds-sel:focus{outline:3px solid rgba(48,72,240,.22);outline-offset:0}"
+    },
+    {
+      "name": "Grouped menu",
+      "kind": "nav",
+      "refersTo": "menu",
+      "description": "Fog left menu in work order; current item paper with cobalt text; technical group folded.",
+      "html": "<nav class=\"ds-menu\"><a class=\"ds-home\" href=\"#\">Startseite</a><p class=\"ds-cap\">Tägliche Arbeit</p><a class=\"ds-item on\" href=\"#\">Reparaturaufträge<span class=\"ds-add\">+ Neu</span></a><a class=\"ds-item\" href=\"#\">Anfragen</a><a class=\"ds-item\" href=\"#\">Ankaufverträge<span class=\"ds-add\">+ Neu</span></a><details class=\"ds-fold\"><summary>Technik</summary><a class=\"ds-item\" href=\"#\">Änderungsprotokoll</a></details></nav>",
+      "css": ".ds-menu{width:264px;background:#F1F3F6;padding:12px 0 24px;font-family:Archivo,system-ui,sans-serif;border-right:1px solid #E3E6EB}.ds-home{display:block;margin:0 12px 6px;padding:9px 12px;border-radius:8px;font-weight:700;color:#12141C;text-decoration:none;background:#fff;box-shadow:0 1px 2px rgba(18,20,28,.08)}.ds-cap{margin:12px 24px 4px;color:#5A6070;font-size:13px;font-weight:700}.ds-item{display:flex;justify-content:space-between;margin:0 12px;padding:7px 12px;border-radius:8px;color:#12141C;font-size:15px;font-weight:500;text-decoration:none}@media (hover:hover){.ds-item:hover{background:#E6E9EE}}.ds-item.on{background:#fff;color:#3048F0;font-weight:700;box-shadow:0 1px 2px rgba(18,20,28,.08)}.ds-add{color:#3048F0;font-size:13px;font-weight:600}.ds-fold{margin:10px 12px 0;border-top:1px solid #E3E6EB;padding-top:6px}.ds-fold summary{cursor:pointer;padding:8px 12px;color:#5A6070;font-size:13px;font-weight:700;border-radius:8px}.ds-fold .ds-item{margin:0}"
+    },
+    {
+      "name": "Status board column with ticket card",
+      "kind": "card",
+      "refersTo": "board-column",
+      "description": "One column per open repair status; ticket cards carry the number in the status colour.",
+      "html": "<div class=\"ds-col\" style=\"--c:#1B7F4C\"><h3><span class=\"ds-dot\"></span>Abholbereit <span class=\"ds-n\">2</span></h3><a class=\"ds-ticket\" href=\"#\"><span class=\"ds-no\">TT-CHD-DP4</span><b>Nintendo Switch OLED</b><span class=\"ds-rep\">TMR-Joystick-Reparatur (driftfrei)</span><span class=\"ds-meta\">Ali Hassan · seit 5 Tagen</span></a></div>",
+      "css": ".ds-col{width:210px;background:#E4F5EB;border-radius:16px;padding:8px;display:grid;gap:8px;font-family:Archivo,system-ui,sans-serif}.ds-col h3{display:flex;align-items:center;gap:8px;margin:4px;font-size:14px;font-weight:700;color:#12141C}.ds-dot{width:10px;height:10px;border-radius:50%;background:var(--c)}.ds-n{margin-left:auto;display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--c);color:#fff;font-size:13px;font-weight:700}.ds-ticket{display:grid;gap:2px;padding:10px 12px;border-radius:8px;background:#fff;color:#12141C;text-decoration:none;box-shadow:0 0 0 1px oklch(0 0 0 / .06),0 1px 2px -1px oklch(0 0 0 / .06),0 2px 4px 0 oklch(0 0 0 / .04)}@media (hover:hover){.ds-ticket:hover{box-shadow:0 0 0 1px oklch(0 0 0 / .08),0 1px 2px -1px oklch(0 0 0 / .08),0 2px 4px 0 oklch(0 0 0 / .06)}.ds-ticket:hover b{color:#3048F0}}.ds-ticket:focus-visible{outline:3px solid #3048F0;outline-offset:2px}.ds-no{font-size:12px;font-weight:700;color:var(--c);letter-spacing:.02em}.ds-ticket b{font-size:15px;line-height:1.25}.ds-rep{font-size:13px;color:#363A46}.ds-meta{font-size:12px;color:#5A6070}"
+    },
+    {
+      "name": "Status label",
+      "kind": "chip",
+      "refersTo": "status-in-repair",
+      "description": "Dot plus coloured label for a repair status in the order list.",
+      "html": "<span class=\"ds-st\" style=\"--c:#6B46C1\"><span class=\"ds-dot\"></span>In Reparatur</span> <span class=\"ds-st\" style=\"--c:#8A5A00\"><span class=\"ds-dot\"></span>Diagnose läuft</span>",
+      "css": ".ds-st{display:inline-flex;align-items:center;gap:7px;color:var(--c);font:700 14px Archivo,system-ui,sans-serif;white-space:nowrap;margin-right:16px}.ds-st .ds-dot{width:9px;height:9px;border-radius:50%;background:var(--c)}"
+    },
+    {
+      "name": "Module",
+      "kind": "card",
+      "refersTo": "module",
+      "description": "Paper box with hairline and fog heading for forms and lists.",
+      "html": "<section class=\"ds-mod\"><h2>Gerät und Reparatur</h2><div class=\"ds-row\"><label>Reparatur:</label><input value=\"Display\"></div></section>",
+      "css": ".ds-mod{border:1px solid #E3E6EB;border-radius:12px;overflow:hidden;background:#fff;font-family:Archivo,system-ui,sans-serif;max-width:520px}.ds-mod h2{margin:0;background:#F1F3F6;color:#12141C;font-size:15px;font-weight:700;padding:10px 14px;border-bottom:1px solid #E3E6EB}.ds-row{display:flex;gap:16px;align-items:center;padding:12px 14px}.ds-row label{width:120px;font-weight:600;color:#12141C}.ds-row input{flex:1;border:1px solid #C9CED7;border-radius:8px;padding:8px 10px;font:15px Archivo,system-ui,sans-serif;color:#12141C}.ds-row input:focus{border-color:#3048F0;outline:3px solid rgba(48,72,240,.22);outline-offset:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Shop Counter",
+    "overview": "The admin is the website's world turned into a work tool for one person: Mostafa, at a laptop on the shop counter, between customers. An ink header carrying the gold logo sits over a white work surface; fog marks every second layer (the menu, board columns, table heads, module headings). The start page is a counter, not a report: the devices in the shop sorted by repair status, the requests waiting, and three counter actions. Rare work lives in a grouped menu on the left, with the technical sections folded away.\n\nIt stays a Django admin. The theme remaps Django's own colour variables and calms its chrome (no capitals, a 17 px root so text reads at 15 px) rather than replacing its layout, so every screen Django generates, including ones nobody styled by hand, lands in the same world. Density is moderate: generous click targets (46 px counter controls), short labels, tabular numbers.\n\nColour carries meaning, never decoration. Cobalt says \"act here or you are here\", lemon says \"new\", and each repair status owns one fixed colour that follows the order from the board to the list to the order page.",
+    "keyCharacteristics": [
+      "Ink header (56 px) with the gold logo and \"Verwaltung\"; white surface; fog second layers.",
+      "Archivo everywhere; wide (112 %) and heavy (800) only for page headings and the greeting.",
+      "One fixed colour per repair status, used as a dot plus coloured label.",
+      "Flat surfaces with hairline borders; the only lift is the ticket card and the primary action.",
+      "Light theme only (`color-scheme: light`).",
+      "German UI addressed in \"Sie\", sentence case, no all-caps, no arrows in buttons."
+    ],
+    "rules": [
+      { "name": "The Cobalt Means Act Rule", "body": "Cobalt is used only for the primary action, links, the current item and focus. One cobalt-filled button per view.", "section": "colors" },
+      { "name": "The Lemon Means New Rule", "body": "A lemon fill appears only on a count of new things. A count that is not news uses fog.", "section": "colors" },
+      { "name": "The One Status, One Colour Rule", "body": "Each repair status has exactly one colour, and it is the same on the board column dot, the ticket number on the card, the order list's status label and the order page's status select. Never introduce a status without assigning it a colour token, and never reuse a status colour for anything else.", "section": "colors" },
+      { "name": "The No Capitals Rule", "body": "Django's uppercase, letter-spaced captions are switched off everywhere (`text-transform: none; letter-spacing: 0`). Labels are sentence case at 700 weight.", "section": "typography" },
+      { "name": "The One Wide Heading Rule", "body": "Width 112 % and weight 800 belong to the page's own heading (and the greeting). Everything else stays at normal width.", "section": "typography" },
+      { "name": "The Lift Means Touch Rule", "body": "Only things you click as objects (ticket cards, the primary action, the current menu item) and the sign-in card cast a shadow. Modules, tables and panels are flat with a hairline.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep one cobalt-filled action per view; secondary actions are paper with a strong-line border.",
+      "**Do** use the status tokens (status-received to status-done) for every place a repair status appears: dot plus coloured label, or a coloured border on the select.",
+      "**Do** put lemon only behind counts of new things.",
+      "**Do** wrap every hover rule in `@media (hover:hover)`; keep the 3 px cobalt focus outline visible.",
+      "**Do** remap Django's own variables (`--primary`, `--header-bg`, `--button-bg` …) instead of restyling screens one by one, so unstyled Django screens stay in the world.",
+      "**Do** write the UI in German addressed with \"Sie\", sentence case, plain verbs on buttons (\"Neuer Reparaturauftrag\", \"Abholschein drucken\").",
+      "**Do** keep counter controls 46 px tall and headings at width 112 % only for the page's own heading."
+    ],
+    "donts": [
+      "**Don't** add a dark theme; the admin is light only (`color-scheme: light`).",
+      "**Don't** use uppercase or letter-spaced labels, or arrows in buttons.",
+      "**Don't** use lemon as a button fill, a background panel or a decoration.",
+      "**Don't** give a repair status a second colour, or use a status colour for anything that is not that status.",
+      "**Don't** put shadows on modules, tables or panels; depth is for ticket cards, the primary action, the current menu item and the sign-in card.",
+      "**Don't** use green for buttons except the WhatsApp action.",
+      "**Don't** use glyph characters as icons (« », →); draw them as inline SVG or CSS strokes."
+    ]
+  }
+}

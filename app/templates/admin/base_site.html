@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}{% load static %}{% comment %}
+Every admin page (7 Dec 2026): ink header with the gold logo, the shop's colours and Archivo (theme.css), light only.
+Django's dark mode and its switch are left out: one look for one person at the counter.
+{% endcomment %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"TipTop Admin" }}{% endblock %}
+{% block dark-mode-vars %}{% endblock %}
+{% block extrahead %}{{ block.super }}{# after every page's own styles (forms.css, changelists.css), so the theme wins #}
+<link rel="preload" href="{% static 'site/fonts/archivo-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'admin/tiptop/theme.css' %}"><link rel="stylesheet" href="{% static 'admin/tiptop/admin.css' %}">
+<link rel="icon" href="{% static 'site/img/logo-mark-180.png' %}"><meta name="theme-color" content="#12141C">{% endblock %}
+{% block branding %}<a class="tt-brand" href="{% url 'admin:index' %}"><img src="{% static 'site/img/logo-tiptop.webp' %}" alt="TipTop Service 24" width="117" height="37"><span>Verwaltung</span></a>{% endblock %}
+{% block usertools %}{% if has_permission %}
+<div id="user-tools">
+  {% if site_url %}<a href="{{ site_url }}" target="_blank" rel="noopener">Website ansehen</a>{% endif %}
+  <span class="tt-who">{% firstof user.get_full_name user.get_username %}</span>
+  {% if user.has_usable_password %}<a class="tt-pw" href="{% url 'admin:password_change' %}">Passwort ändern</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Abmelden</button></form>
+</div>
+{% endif %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block extrabody %}{{ block.super }}<script src="{% static 'admin/tiptop/menu.js' %}" defer></script>{% endblock %}

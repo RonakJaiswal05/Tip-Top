@@ -1,0 +1,195 @@
+/* TipTop admin theme (7 Dec 2026): the shop's colours and Archivo on every admin screen, light only.
+   Django's own layout stays; this file sets its colour variables and calms its chrome (no capitals, larger text). */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(../../site/fonts/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(../../site/fonts/archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --ink:#12141C;--paper:#FFFFFF;--fog:#F1F3F6;--cobalt:#3048F0;--cobalt-dark:#2236C8;--cobalt-soft:#EEF1FF;--lemon:#FFE14D;
+  --line:#E3E6EB;--line-strong:#C9CED7;--quiet:#5A6070;
+  --s-received:#4B5563;--s-diagnosis:#8A5A00;--s-parts:#B45309;--s-in_repair:#6B46C1;--s-ready:#1B7F4C;--s-done:#5A606E;
+
+  --primary:var(--cobalt);--secondary:var(--ink);--accent:var(--lemon);--primary-fg:#fff;
+  --body-fg:var(--ink);--body-bg:var(--paper);--body-quiet-color:var(--quiet);--body-medium-color:#363A46;--body-loud-color:var(--ink);
+  --header-color:#fff;--header-branding-color:#fff;--header-bg:var(--ink);--header-link-color:#fff;
+  --breadcrumbs-fg:var(--quiet);--breadcrumbs-link-fg:var(--cobalt);--breadcrumbs-bg:var(--fog);
+  --link-fg:var(--cobalt);--link-hover-color:var(--cobalt-dark);--link-selected-fg:var(--ink);
+  --hairline-color:var(--line);--border-color:var(--line-strong);
+  --error-fg:#B3261E;
+  --message-success-bg:#E4F5EB;--message-warning-bg:#FFF6CC;--message-error-bg:#FDECEA;
+  --darkened-bg:#F7F8FA;--selected-bg:#E9ECF2;--selected-row:#FFF7CF;
+  --button-fg:#fff;--button-bg:var(--ink);--button-hover-bg:#2C3140;
+  --default-button-bg:var(--cobalt);--default-button-hover-bg:var(--cobalt-dark);
+  --close-button-bg:#5A6070;--close-button-hover-bg:var(--ink);
+  --delete-button-bg:#B3261E;--delete-button-hover-bg:#8E1B14;
+  --object-tools-fg:#fff;--object-tools-bg:var(--ink);--object-tools-hover-bg:#2C3140;
+  --font-family-primary:"Archivo",system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+html{font-size:106.25%} /* 17 px root: Django's 14 px text becomes 15 px, its 13 px table text 14 px */
+body{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance}
+a,button,.button,input[type=submit],summary,select,label{touch-action:manipulation;-webkit-tap-highlight-color:rgba(48,72,240,.15)}
+::selection{background:var(--lemon);color:var(--ink)}
+a:link,a:visited{text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+input,select,textarea,button{font-family:inherit}
+
+/* header: ink, gold logo, plain-language links */
+#header{box-sizing:border-box;min-height:56px;padding:8px 28px;gap:16px;background:var(--ink)}
+#branding{display:flex;align-items:center}
+.tt-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.tt-brand img{display:block;height:37px;width:auto}
+.tt-brand span{color:#C9CED7;font-size:.875rem;font-weight:600;padding-left:12px;border-left:1px solid #3A3F4D}
+#user-tools{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:.875rem;text-transform:none;letter-spacing:0;font-weight:400;margin:0;padding:0}
+#user-tools a,#logout-form button{color:#fff;border:0;text-decoration:none;font-size:.875rem;text-transform:none;letter-spacing:0;padding:8px 0;font-weight:500}
+@media (hover:hover){#user-tools a:hover,#logout-form button:hover{color:var(--lemon);text-decoration:underline;text-decoration-color:var(--lemon)}}
+#logout-form button{cursor:pointer;background:none}
+.tt-who{color:#C9CED7}
+
+/* breadcrumbs */
+div.breadcrumbs{padding:10px 28px;font-size:.875rem;border-bottom:1px solid var(--line)}
+div.breadcrumbs a{font-weight:500}
+
+/* menu (left) */
+#nav-sidebar{flex:0 0 264px;left:-265px;margin-left:-265px;background:var(--fog);border-right:1px solid var(--line);padding:12px 0 24px}
+@media (min-width:768px){.main.shifted > #nav-sidebar + .content{max-width:calc(100% - 288px)}}
+.toggle-nav-sidebar{background:var(--fog);color:var(--quiet);border-right:1px solid var(--line)}
+.toggle-nav-sidebar:focus-visible{background:#E6E9EE;color:var(--ink)}
+@media (hover:hover){.toggle-nav-sidebar:hover{background:#E6E9EE;color:var(--ink)}}
+/* the menu toggle: a drawn chevron instead of Django's « and » characters */
+.toggle-nav-sidebar::before,.main.shifted .toggle-nav-sidebar::before{content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-135deg);margin-right:3px}
+.main.shifted .toggle-nav-sidebar::before{transform:rotate(45deg);margin:0 0 0 3px}
+.tt-home{display:block;margin:0 12px 6px;padding:9px 12px;border-radius:8px;font-weight:700;color:var(--ink)!important;text-decoration:none}
+@media (hover:hover){.tt-home:hover{background:#E6E9EE}}
+.tt-home.on{background:var(--paper);box-shadow:0 1px 2px rgba(18,20,28,.08)}
+#nav-filter{margin:4px 12px 10px;width:calc(100% - 24px);padding:8px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--paper);font-size:.875rem}
+#nav-sidebar .module{margin:0 0 6px;background:none;border:0}
+#nav-sidebar .module caption{padding:12px 24px 4px;background:none;color:var(--quiet);font-size:.8125rem;font-weight:700;text-transform:none;letter-spacing:0}
+#nav-sidebar .current-app .section,#nav-sidebar .current-app .section:link,#nav-sidebar .current-app .section:visited{color:var(--ink);font-weight:700}
+#nav-sidebar .module tr,#nav-sidebar .module th,#nav-sidebar .module td{padding:0;border:0;background:none}
+#nav-sidebar .module th{overflow-wrap:normal;word-break:normal}
+#nav-sidebar .module th a{display:block;margin:0 0 0 12px;padding:7px 10px 7px 12px;border-radius:8px 0 0 8px;color:var(--ink);font-weight:500;font-size:.9375rem;text-decoration:none}
+@media (hover:hover){#nav-sidebar .module th a:hover{background:#E6E9EE}}
+#nav-sidebar .module td a.addlink{display:block;margin-right:12px;padding:7px 10px 7px 24px;border-radius:0 8px 8px 0;background-position:7px 50%;font-size:.8125rem;color:var(--cobalt);font-weight:600}
+@media (hover:hover){#nav-sidebar .module td a.addlink:hover{background-color:#E6E9EE}}
+#nav-sidebar .current-model{background:none}
+#nav-sidebar .current-model th a{background:var(--paper);color:var(--cobalt);font-weight:700;box-shadow:0 1px 2px rgba(18,20,28,.08)}
+#nav-sidebar .current-model td a.addlink{background-color:var(--paper)}
+details.tt-fold{margin:10px 12px 0;border-top:1px solid var(--line);padding-top:6px}
+details.tt-fold > summary{cursor:pointer;padding:8px 12px;color:var(--quiet);font-size:.8125rem;font-weight:700;border-radius:8px;list-style-position:inside}
+@media (hover:hover){details.tt-fold > summary:hover{background:#E6E9EE;color:var(--ink)}}
+details.tt-fold .module caption{display:none}
+#nav-sidebar details.tt-fold .module th a{margin-left:0}
+
+/* page */
+#content{padding:24px 28px}
+#content h1{font-size:1.625rem;font-weight:800;font-stretch:112%;letter-spacing:-.01em;color:var(--ink);margin:0 0 18px}
+#content h2{color:var(--ink)}
+.module{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.module h2,.module caption,.inline-group h2{background:var(--fog);color:var(--ink);font-weight:700;font-size:.875rem;padding:10px 14px;text-transform:none;letter-spacing:0}
+.module h2 a,.module caption a{color:var(--ink)}
+fieldset.module{border-radius:12px}
+fieldset .fieldset-heading,fieldset .inline-heading,fieldset.module h2,:not(.inline-related) .collapse summary{background:var(--fog);color:var(--ink);font-weight:700;font-size:.9375rem;padding:10px 14px;margin:0;text-transform:none;letter-spacing:0;border:0;border-bottom:1px solid var(--line)}
+.inline-group{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.inline-group .tabular tr.add-row td{background:var(--darkened-bg)}
+.aligned label{color:var(--ink);font-weight:600}
+.aligned .form-row,.form-row{border-bottom-color:var(--line)}
+div.help,p.help,.help{color:var(--quiet);font-size:.8125rem}
+.required label,label.required{font-weight:700}
+
+/* form controls */
+input[type=text],input[type=password],input[type=email],input[type=url],input[type=number],input[type=tel],input[type=search],
+textarea,select,.vTextField{border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font-size:.9375rem;color:var(--ink);background:var(--paper)}
+select{padding:7px 8px;height:auto}
+input:focus,textarea:focus,select:focus{border-color:var(--cobalt);outline:3px solid rgba(48,72,240,.22);outline-offset:0}
+.button,input[type=submit],input[type=button],.submit-row input,a.button{border-radius:8px;padding:10px 16px;font-size:.9375rem;font-weight:600;letter-spacing:0;text-transform:none}
+.button.default,input[type=submit].default,.submit-row input.default{font-weight:700;text-transform:none;letter-spacing:0}
+.submit-row input:not(.default){background:var(--paper);color:var(--ink);border:1px solid var(--line-strong)}
+@media (hover:hover){.submit-row input:not(.default):hover{background:var(--fog);color:var(--ink)}}
+.submit-row{background:var(--fog);border:1px solid var(--line);border-radius:12px;padding:12px 14px;gap:10px}
+.submit-row a.deletelink{border-radius:8px;padding:10px 16px}
+.submit-row a.closelink{border-radius:8px;padding:10px 16px}
+
+/* list pages */
+#changelist .toplinks,#changelist #toolbar{border-radius:10px}
+#changelist #toolbar{background:var(--fog);border:0;padding:10px 12px;margin-bottom:14px}
+#changelist #toolbar form input[type=text]{border-radius:8px;padding:8px 10px;min-width:280px}
+#changelist #toolbar form input[type=submit]{border-radius:8px;padding:8px 14px;background:var(--ink);color:#fff;border:0}
+#changelist .actions{box-sizing:border-box;background:var(--darkened-bg);border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;padding:8px 12px;color:var(--quiet)}
+/* bulk actions sit under the list (7 Dec 2026), so the bar closes the table */
+#changelist .results + .actions{border-radius:0 0 10px 10px;border:1px solid var(--line);border-top:0}
+#changelist .actions select{padding:6px 8px}
+#changelist .actions .button{padding:6px 12px;border-radius:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line-strong)}
+#result_list{border:1px solid var(--line)}
+#result_list thead th{background:var(--fog);color:var(--quiet);font-weight:700;font-size:.8125rem;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line)}
+#result_list thead th a{color:var(--quiet)}
+#result_list tbody td,#result_list tbody th{padding:10px 8px;vertical-align:middle;border-bottom:1px solid var(--line)}
+@media (hover:hover){#result_list tbody tr:hover td,#result_list tbody tr:hover th{background:#FAFBFD}}
+#result_list tbody tr.selected td,#result_list tbody tr.selected th{background:var(--selected-row)}
+#result_list tbody th a{font-weight:700}
+.paginator{border-top:0;color:var(--quiet);font-size:.875rem}
+#changelist-filter{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+#changelist-filter h2{background:none;color:var(--ink);font-size:.9375rem;font-weight:800;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line);padding:12px 14px}
+#changelist-filter h3{font-size:.8125rem;font-weight:700;color:var(--quiet);text-transform:none;letter-spacing:0;margin-top:14px}
+#changelist-filter details summary{font-size:.8125rem;font-weight:700;color:var(--quiet);text-transform:none;letter-spacing:0}
+#changelist-filter li{font-size:.875rem}
+#changelist-filter li.selected a{color:var(--cobalt)!important;font-weight:700}
+#changelist-filter li.selected{border-left-color:var(--cobalt)}
+#changelist-filter #changelist-filter-extra-actions{font-size:.8125rem}
+.xfull,.changelist-form-container{font-size:inherit}
+ul.toplinks{font-size:.875rem}
+
+/* buttons top right of a page ("... hinzufügen", "Abholschein drucken") */
+.object-tools{margin-top:-56px}
+.object-tools a:link,.object-tools a:visited{border-radius:8px;padding:9px 14px;font-size:.875rem;font-weight:600;text-transform:none;letter-spacing:0;background:var(--paper);color:var(--ink);border:1px solid var(--line-strong)}
+.object-tools a:focus-visible{background:var(--fog);color:var(--ink)}
+@media (hover:hover){.object-tools a:hover{background:var(--fog);color:var(--ink)}}
+.object-tools a.addlink{background-color:var(--cobalt);color:#fff;border-color:var(--cobalt);padding-left:30px;background-position:10px 50%}
+.object-tools a.addlink:focus-visible{background-color:var(--cobalt-dark);color:#fff}
+@media (hover:hover){.object-tools a.addlink:hover{background-color:var(--cobalt-dark);color:#fff}}
+
+/* messages */
+ul.messagelist li{border-radius:10px;margin:0 0 8px;font-size:.9375rem;color:var(--ink)}
+.errornote{border:1px solid #F0B8B3;border-radius:10px;background:var(--message-error-bg);color:#8E1B14;font-size:.9375rem;padding:10px 14px}
+.errorlist li{border-radius:8px}
+
+/* date and time pickers */
+.calendarbox,.clockbox{border-radius:12px;border-color:var(--line)}
+.calendar caption,.calendarbox h2{background:var(--ink);color:#fff}
+.calendar td.selected a,.calendar td a:active{background:var(--cobalt)}
+
+/* sign-in page */
+body.login #container{border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 12px 40px rgba(18,20,28,.12);width:28rem;max-width:calc(100% - 32px)}
+body.login #header{justify-content:center;padding:18px 24px}
+body.login .tt-brand img{height:44px}
+body.login #content{padding:24px 28px 28px}
+body.login .form-row label{font-weight:600;padding:0 0 6px}
+body.login .form-row #id_username,body.login .form-row #id_password{padding:10px 12px;font-size:1rem}
+body.login .submit-row{padding:12px 0 0;background:none;border:0;margin:0}
+body.login .submit-row input{width:100%;padding:12px;font-size:1rem;background:var(--cobalt)}
+body.login .submit-row input:hover{background:var(--cobalt-dark)}
+body.login .password-reset-link{text-align:right;margin:6px 0 10px}
+
+@media (max-width:1024px){body #header{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 16px}body #user-tools{margin:0;line-height:1.4}#content{padding:18px 16px}div.breadcrumbs{padding:10px 16px}}
+@media (max-width:767px){
+  body #header{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 14px}
+  .tt-brand img{height:30px}
+  .tt-brand span{display:none}
+  body #user-tools{gap:14px;margin:0;line-height:1.4}
+  #user-tools .tt-who,#user-tools .tt-pw{display:none}
+  #changelist #toolbar form input[type=text]{min-width:0;width:100%}
+}
+@media (prefers-reduced-motion:no-preference){a,button,.button,input[type=submit]{transition:background-color .15s ease-out,color .15s ease-out,border-color .15s ease-out}}
+/* table heads everywhere: Django sets tiny capitals */
+thead th,tfoot td{text-transform:none;letter-spacing:0;font-size:.75rem;font-weight:700;color:var(--quiet)}
+/* "add" links: a plus in the shop's blue instead of Django's green */
+a.addlink,.object-tools a.addlink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 2v10M2 7h10' stroke='%233048F0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-size:12px 12px;background-repeat:no-repeat}
+.object-tools a.addlink{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 2v10M2 7h10' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+#changelist-filter{flex:0 0 200px}
+@media (max-width:1300px){#changelist-filter{flex-basis:180px}}
+#result_list thead th .text a,#result_list thead th .text span{white-space:normal}
+#changelist #toolbar .help,#changelist #searchbar + .help{margin:6px 0 0;color:var(--quiet)}
+#result_list td.field-repair{min-width:140px;max-width:260px}
+#result_list td.field-customer_col a,#result_list td.field-created_col,#result_list th.field-order_col{white-space:nowrap}
+#result_list td.field-status_col .tt-st{white-space:normal;align-items:baseline}
+#result_list td.field-status_col .tt-dot{flex:none;transform:translateY(-1px)}

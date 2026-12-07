@@ -1,5 +1,6 @@
 """Request inbox (A6), withdrawals (A8) and purchase contracts (A7) in the admin."""
 import csv
+import re
 from datetime import timedelta
 
 from django.contrib import admin, messages
@@ -165,7 +166,8 @@ class RequestAdmin(RoleAdminMixin, admin.ModelAdmin):
     list_display = ["number", "received", "kind_badge", "status_badge", "name", "phone_link", "wa_status", "device", "repairs_text", "total_text",
                     "shop", "assignee", "sheet"]
     list_display_links = ["number", "name"]
-    list_filter = [KindFilter, "status", WaitingFilter, "shop", "assignee", "language", ("created_at", admin.DateFieldListFilter)]
+    list_filter = [KindFilter, "status", WaitingFilter, "assignee", "language", ("created_at", admin.DateFieldListFilter)]
+    show_facets = admin.ShowFacets.NEVER
     search_fields = ["name", "phone", "email", "device", "repairs_text", "problem", "notes", "withdrawal__reference"]
     date_hierarchy = "created_at"
     list_per_page = 50
@@ -369,7 +371,7 @@ class WithdrawalAdmin(RoleAdminMixin, admin.ModelAdmin):
 @admin.register(PurchaseContract)
 class PurchaseContractAdmin(RoleAdminMixin, admin.ModelAdmin):
     list_display = ["number", "created_at", "seller", "device", "imei", "price", "status", "has_pdf"]
-    list_filter = ["status", "shop", "payment", ("created_at", admin.DateFieldListFilter)]
+    list_filter = ["status", "payment", ("created_at", admin.DateFieldListFilter)]
     search_fields = ["number", "seller_first_name", "seller_last_name", "imei", "device", "id_number"]
     readonly_fields = ["number", "status", "signed_at", "pdf_link", "created_at", "data_erased_at", "complete_link"]
     autocomplete_fields = ["offer_request"]
@@ -433,12 +435,6 @@ class PurchaseContractAdmin(RoleAdminMixin, admin.ModelAdmin):
 # ---------- Repair tickets (client, 6 Dec 2026) ----------
 from .models import RepairTicket, TicketEvent  # noqa: E402
 
-TICKET_COLOURS = {
-    "received": "#3048F0", "diagnosis": "#8A5A00", "parts": "#B45309", "in_repair": "#6B46C1", "ready": "#0E7490",
-    "collected": "#5A606E", "closed": "#5A606E",
-}
-
-
 def _ticket_status(status):
     @admin.action(description=f"Status: {RepairTicket.Status(status).label}")
     def act(modeladmin, request, queryset):
@@ -468,11 +464,16 @@ class TicketEventInline(admin.TabularInline):
 
 @admin.register(RepairTicket)
 class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
-    list_display = ["number_col", "created_at", "device_col", "repair", "status_col", "name", "phone_link", "wa_col", "assignee"]
-    list_display_links = ["number_col", "device_col"]
-    list_filter = ["status", "assignee", "shop", ("created_at", admin.DateFieldListFilter)]
+    # 7 Dec 2026: every column fits a laptop screen (status right after the number, repair under the device, name and
+    # phone in one cell); one shop and one person, so no shop or technician filter; bulk actions below the list
+    list_display = ["order_col", "status_col", "device_col", "customer_col", "wa_col", "created_col"]
+    list_display_links = ["order_col", "device_col"]
+    list_filter = ["status", ("created_at", admin.DateFieldListFilter)]
     search_fields = ["code", "name", "phone", "email", "device", "device_model__name", "repair"]
-    date_hierarchy = "created_at"
+    search_help_text = "Auftragsnummer (wie auf dem Abholschein), Name oder Telefonnummer"
+    show_facets = admin.ShowFacets.NEVER
+    actions_on_top = False
+    actions_on_bottom = True
     list_per_page = 50
     actions = [_ticket_status(s) for s in RepairTicket.Status.values]
     autocomplete_fields = ["device_model"]
@@ -483,17 +484,35 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
         (None, {"fields": [("number_col", "status"), "links", "public_note"]}),
         ("Gerät und Reparatur", {"fields": [("device_model", "device"), "repair", "price"]}),
         ("Kunde", {"fields": [("name", "phone", "email"), "language"]}),
-        ("Intern", {"fields": [("shop", "assignee"), "notes", "request", ("created_at", "created_by"),
-                               ("status_changed_at", "updated_at")]}),
+        ("Intern", {"fields": ["assignee", "notes"]}),
+        ("Weitere Angaben", {"classes": ["collapse"], "fields": ["request", ("created_at", "created_by"), ("status_changed_at", "updated_at")]}),
     ]
     role_perms = {"view": ["Owner", "Manager", "Front desk", "Technician"], "change": ["Owner", "Manager", "Front desk", "Technician"],
                   "add": ["Owner", "Manager", "Front desk"], "delete": ["Owner"]}
 
     class Media:
         css = {"all": ["admin/tiptop/admin.css"]}
+        js = ["admin/tiptop/ticket.js"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("device_model__brand", "assignee")
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        # no pencil, plus, red X or eye next to the device and the technician: from inside an order they would edit or
+        # delete a catalogue device or a user account
+        w = getattr(field, "widget", None)
+        if db_field.name in ("device_model", "assignee") and hasattr(w, "can_add_related"):
+            w.can_add_related = w.can_change_related = w.can_delete_related = w.can_view_related = False
+        return field
+
+    def get_search_results(self, request, queryset, search_term):
+        """The number as printed on the receipt ("TT-NWA-4Q3", "tt nwa4q3") finds the order too; the code is stored without dashes."""
+        qs, dup = super().get_search_results(request, queryset, search_term)
+        m = re.fullmatch(r"\s*(?:tt)?[-\s]*([a-z0-9]{3})[-\s]*([a-z0-9]{3})\s*", search_term or "", re.I)
+        if m:
+            qs = qs | queryset.filter(code=(m.group(1) + m.group(2)).upper())
+        return qs, dup
 
     def get_changeform_initial_data(self, request):
         from shops.models import Shop
@@ -514,6 +533,10 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not change:
             obj.created_by = request.user
+        if not obj.shop_id:  # one shop: no field for it on the form
+            from shops.models import Shop
+
+            obj.shop = Shop.objects.filter(active=True).order_by("order").first()
         obj._changed_by = request.user
         super().save_model(request, obj, form, change)
         if not change and obj.request_id and obj.request.status in (Request.Status.NEW, Request.Status.CONTACTED, Request.Status.BOOKED):
@@ -524,25 +547,39 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
     def number_col(self, t):
         return t.number if t.code else "wird beim Speichern vergeben"
 
-    @admin.display(description="Gerät", ordering="device")
+    @admin.display(description="Auftrag", ordering="code")
+    def order_col(self, t):  # the list's short heading; the order page keeps "Auftragsnummer"
+        return t.number
+
+    @admin.display(description="Kunde", ordering="name")
+    def customer_col(self, t):
+        if not t.phone:
+            return t.name or "–"
+        return format_html('{}<br><a href="tel:{}">{}</a>', t.name or "", t.phone, t.phone)
+
+    @admin.display(description="Datum", ordering="created_at")
+    def created_col(self, t):
+        at = timezone.localtime(t.created_at)
+        return format_html('{}<span class="tt-sub">{} Uhr</span>', f"{at:%d.%m.%Y}", f"{at:%H:%M}")
+
+    @admin.display(description="Gerät und Reparatur", ordering="device")
     def device_col(self, t):
-        return t.device_label or "–"
+        if not t.repair:
+            return t.device_label or "–"
+        return format_html('{}<span class="tt-sub">{}</span>', t.device_label or "–", t.repair)
 
     @admin.display(description="Status", ordering="status")
     def status_col(self, t):
-        return format_html('<span class="tt-badge" style="background:{};color:#fff">{}</span>', TICKET_COLOURS.get(t.status, "#555"),
+        # the start page's colour per status: a dot and the label in that colour (static/admin/tiptop/admin.css, .tt-s-*)
+        return format_html('<span class="tt-st tt-s-{}"><span class="tt-dot" aria-hidden="true"></span>{}</span>', t.status,
                            t.get_status_display())
-
-    @admin.display(description="Telefon")
-    def phone_link(self, t):
-        return format_html('<a href="tel:{}">{}</a>', t.phone, t.phone) if t.phone else "–"
 
     @admin.display(description="WhatsApp")
     def wa_col(self, t):
         from .tickets import wa_ticket_link
 
         url = wa_ticket_link(t)
-        return format_html('<a href="{}" target="_blank" rel="noopener" class="tt-wa">Status senden</a>', url) if url else "–"
+        return format_html('<a href="{}" target="_blank" rel="noopener" class="tt-wa" title="WhatsApp mit Auftragsnummer, Status und Link zur Statusseite">Senden</a>', url) if url else "–"
 
     @admin.display(description="Für den Kunden")
     def links(self, t):
@@ -558,7 +595,8 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
                              settings.SITE_URL + status_url(t))]
         wa = wa_ticket_link(t)
         if wa:
-            parts.append(format_html('<a class="tt-wa" href="{}" target="_blank" rel="noopener">WhatsApp: Auftragsnummer und Status senden</a>', wa))
+            parts.append(format_html('<a class="button tt-wa-btn" href="{}" target="_blank" rel="noopener" '
+                                     'title="Öffnet WhatsApp mit Auftragsnummer, Status und Link zur Statusseite">WhatsApp: Status senden</a>', wa))
         return format_html(" ".join(["{}"] * len(parts)), *parts)
 
     def get_urls(self):

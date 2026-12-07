@@ -142,6 +142,33 @@ class AdminTests(SeededTestCase):
         self.assertIn("text_de", e.changes_dict)
         self.assertIn("Handy hin?", Client().get("/de/").content.decode())
 
+    def test_start_page_and_menu(self):
+        """7 Dec 2026: the start page is the counter (devices by status, new requests); the menu is grouped by work."""
+        from leads.models import RepairTicket
+
+        t = RepairTicket.objects.create(status="ready", device="Apple iPhone 13", repair="Display", name="Lena")
+        Request.objects.create(kind="callback", name="Rückruf-Kunde", phone="030 1")
+        c, _ = self.login("Owner", otp=True)
+        html = c.get("/admin/").content.decode()
+        for text in ("Geräte im Laden", "Abholbereit", t.number, "Neuer Reparaturauftrag", "Ankauf an der Theke", "Rückruf-Kunde",
+                     "Tägliche Arbeit", "Preise und Geräte", "Preisliste", "Zu Buchungen geworden"):
+            self.assertIn(text, html)
+        self.assertLess(html.index("Tägliche Arbeit"), html.index("Preise und Geräte"))
+        self.assertIn('<details class="tt-fold"', html)  # sign-in logs, groups etc. folded into "Technik"
+        self.assertLess(html.index("Technik"), html.index("Gruppen"))
+        # app pages keep Django's own list
+        self.assertEqual(c.get("/admin/leads/").status_code, 200)
+        # the number as printed on the receipt finds the order
+        r = c.get("/admin/leads/repairticket/", {"q": t.number})
+        self.assertContains(r, t.number)
+        self.assertEqual(r.context["cl"].result_count, 1)
+        # a technician gets no price list in the menu and no buyback button
+        c, _ = self.login("Technician")
+        html = c.get("/admin/").content.decode()
+        self.assertNotIn("Preisliste", html)
+        self.assertNotIn("Ankauf an der Theke", html)
+        self.assertIn("Geräte im Laden", html)
+
 
 class PriceListTests(SeededTestCase):
     """Price list per category (call with the owner, 25 Nov 2026): all models x main repairs, one table."""

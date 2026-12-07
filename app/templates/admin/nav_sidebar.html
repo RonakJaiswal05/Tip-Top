@@ -1,0 +1,7 @@
+{% load i18n %}
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="Menü ein- oder ausblenden"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="Menü">
+  <a class="tt-home{% if request.path == '/admin/' %} on{% endif %}" href="{% url 'admin:index' %}">Startseite</a>
+  <input type="search" id="nav-filter" placeholder="Menü durchsuchen" aria-label="Menü durchsuchen" autocomplete="off" spellcheck="false">
+  {% include 'admin/app_list.html' with app_list=available_apps show_changelinks=False %}
+</nav>
