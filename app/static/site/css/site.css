@@ -1202,3 +1202,17 @@ html.noscroll{overflow:hidden}
 @media (min-width:901px){
   .mp-hero .hero-media{width:min(100%,440px,calc((100vh - 180px) * .8));width:min(100%,440px,calc((100svh - 180px) * .8));justify-self:end}
 }
+
+/* Device tiles back in the hero (Yash, 9 Dec 2026): search, call and WhatsApp, rating, then "Was soll repariert
+   werden?" with the four tiles, then the "Handy kaputt?" headline. Phones: tiles above the photo; tablets: tiles across
+   both columns, headline and photo side by side below. */
+.hero-pick{margin-bottom:clamp(22px,2.8vw,34px)}
+.hero-pick .pick-l{margin-top:0}
+@media(max-width:599px){
+  .hero-pick{order:-2;margin:22px 0 0}
+}
+@media(min-width:600px) and (max-width:900px){
+  .hero-pick{grid-column:1 / -1;grid-row:2;margin:10px 0 26px}
+  .hero h1{grid-row:3}.hero-p{grid-row:4}
+  .hero-media{grid-row:3 / span 2}
+}

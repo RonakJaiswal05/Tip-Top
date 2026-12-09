@@ -404,3 +404,27 @@ class FilmChoiceTests(SimpleTestCase):
             self.assertEqual(film_source(name), FILM_DIR / name)
             self.assertTrue(film_source(name).is_file())
         self.assertEqual(film_source("other.mp4"), IMG_DIR / "other.mp4")
+
+
+class SitePhotoTests(SeededTestCase):
+    """Yash, 9 Dec 2026: battery and back cover photos as an iPhone 16 Pro Max. The site's own app/seed/img wins over
+    the chat's prototype/img for the same key, and refresh_media replaces only the photos it is given."""
+
+    def test_site_photo_wins_and_only_named_keys_change(self):
+        import hashlib
+
+        from django.core.management import call_command
+
+        from content.models import MediaAsset
+        from content.seed import IMG_DIR, SITE_IMG_DIR
+
+        for key in ("rep-battery", "rep-back"):
+            self.assertTrue((SITE_IMG_DIR / f"{key}.jpg").is_file(), key)
+            self.assertTrue((IMG_DIR / f"{key}.jpg").is_file(), key)
+        call_command("refresh_media", "rep-back", stdout=open(__import__("os").devnull, "w"))
+        self.assertEqual(list(MediaAsset.objects.values_list("key", flat=True)), ["rep-back"])
+        a = MediaAsset.objects.get(key="rep-back")
+        with a.image.open("rb") as f:
+            got = f.read()
+        self.assertEqual(hashlib.sha1(got).hexdigest(), hashlib.sha1((SITE_IMG_DIR / "rep-back.jpg").read_bytes()).hexdigest())
+        self.assertNotEqual(got, (IMG_DIR / "rep-back.jpg").read_bytes())

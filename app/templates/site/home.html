@@ -21,6 +21,11 @@
           </div>
           <div class="gmb-wrap" id="gmbHero">{% include "site/_gmb_badge.html" with shop=MAIN_SHOP %}</div>
         </div>
+        {# device tiles back under the search (Yash, 9 Dec 2026: "this section was okay"), "Handy kaputt?" last #}
+        <div class="hero-pick">
+          <p class="pick-l">{{ T.pick }}</p>
+          <div class="devs" id="heroDevs">{% for c in cats %}<button type="button" class="dev" data-hcat="{{ c.key }}" aria-haspopup="dialog" style="--cc:var(--c-{{ c.key }})"><span class="tile">{% ph "cat-"|add:c.key "notag" sizes="tile" eager=True %}</span><b>{{ c.name }}{% ic "right" 2.4 %}</b><small>{{ c.sub }}</small></button>{% endfor %}</div>
+        </div>
         <h1><span class="l1"><span>{{ T.h1a }}</span><svg class="crack" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" style="--i:0" d="M89 10.5 L81 8.5 L72 9.5 L61 6.5 L50 8 L40 4.5 L29 6 L19 3.5"/><path pathLength="1" style="--i:1" d="M89 10.5 L80 13.5 L71 12.5 L59 15.5 L47 14 L36 17 L23 15.5 L11 18.5"/><path pathLength="1" style="--i:2" d="M89 10.5 L85 6 L79 3 L75 -1.5"/><path pathLength="1" style="--i:3" d="M89 10.5 L93 15 L91 20.5"/><path pathLength="1" style="--i:4" d="M89 10.5 L97 8 L104 9"/><path pathLength="1" style="--i:5" d="M89 10.5 L83 17 L78 21.5"/><path class="thin" pathLength="1" style="--i:6" d="M61 6.5 L57 1.5"/><path class="thin" pathLength="1" style="--i:7" d="M47 14 L44 20"/><path class="thin" pathLength="1" style="--i:8" d="M72 9.5 L69 14.5"/><path class="thin" pathLength="1" style="--i:9" d="M40 4.5 L35 0"/><path class="thin" pathLength="1" style="--i:10" d="M59 15.5 L61 21"/><path class="thin" pathLength="1" style="--i:11" d="M86 9.5 L88 8.5 L91 9 L92 10.5 L90 12 L87 11.5 Z"/></svg></span><span class="l2">{{ T.h1b }}</span></h1>
         <p class="hero-p">{{ T.hero_p }}</p>
         <div class="facts" id="facts">{% for f in T.facts %}<span>{% ic "check" 2.4 %}{{ f }}</span>{% endfor %}</div>

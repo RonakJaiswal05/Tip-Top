@@ -297,9 +297,11 @@ def _source_bytes(key: str, src: Path) -> bytes:
     return out.getvalue()
 
 
-def seed_media(log=print, refresh: bool = False) -> int:
+def seed_media(log=print, refresh: bool = False, keys=None) -> int:
     """Add the prototype's photos to the media library. With refresh, an existing photo is replaced when the
-    prototype's file has changed (new photos from the client, retouched versions)."""
+    prototype's file has changed (new photos from the client, retouched versions). keys limits it to those photos.
+    A file of the same name in app/seed/img wins over the chat's prototype/img (rep-battery and rep-back as an
+    iPhone 16 Pro Max, Yash, 9 Dec 2026)."""
     n = 0
     # hero-film: the site's own film choice (app/seed/film) first, then the chat's prototype/img, then app/seed/img
     def site_folder(k):
@@ -307,8 +309,11 @@ def seed_media(log=print, refresh: bool = False) -> int:
             return film_source("hero-film.jpg").parent
         return IMG_DIR if k == "hero-film" and (IMG_DIR / f"{k}.jpg").is_file() else SITE_IMG_DIR
 
-    items = [(m["id"], m["name"], IMG_DIR) for m in load()["IMGS"]] + [(k, v, site_folder(k)) for k, v in SITE_IMGS.items()]
+    own = lambda k: SITE_IMG_DIR if (SITE_IMG_DIR / f"{k}.jpg").is_file() else IMG_DIR  # noqa: E731
+    items = [(m["id"], m["name"], own(m["id"])) for m in load()["IMGS"]] + [(k, v, site_folder(k)) for k, v in SITE_IMGS.items()]
     for key, name, folder in items:
+        if keys is not None and key not in keys:
+            continue
         src = folder / f"{SITE_IMG_FILE.get(key, key)}.jpg" if folder == SITE_IMG_DIR else folder / f"{key}.jpg"
         if not src.is_file():
             continue
