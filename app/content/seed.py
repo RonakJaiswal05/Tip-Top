@@ -161,6 +161,26 @@ NEW = {
     "wa_ticket_q": ("Hallo TipTop, ich habe eine Frage zu meinem Auftrag {nr}.", "Hi TipTop, I have a question about my repair {nr}."),
     "wd_mail_err": ("Die Bestätigung konnte nicht sofort verschickt werden. Wir senden sie, sobald es geht, und melden uns.",
                     "We couldn't send the confirmation straight away. We'll send it as soon as possible and get in touch."),
+    # Accessories page /de/zubehoer/ (owner, call of 9 Dec 2026). Products come from the admin (Zubehör); until he adds
+    # them, the page says so honestly. {a} = the shop's street.
+    "nav_acc": ("Zubehör", "Accessories"),
+    "acc_h": ("Zubehör", "Accessories"),
+    "acc_title": ("Zubehör im Laden in Berlin-Moabit", "Accessories at our shop in Berlin-Moabit"),
+    "acc_desc": ("Zubehör von TipTop Service 24 in Berlin-Moabit: im Laden in der Beusselstraße 18. Frag per Telefon oder "
+                 "WhatsApp, ob dein Artikel da ist.",
+                 "Accessories from TipTop Service 24 in Berlin-Moabit, at our shop on Beusselstraße 18. Call or message us on "
+                 "WhatsApp to check whether your item is in stock."),
+    "acc_lead": ("Das bekommst du bei uns im Laden in der {a}. Frag gern vorher, ob dein Artikel da ist.",
+                 "You can get these at our shop on {a}. Feel free to ask first whether your item is in stock."),
+    "acc_empty": ("Zubehör bekommst du bei uns im Laden in der {a}. Bald zeigen wir dir die Auswahl hier mit Fotos. Bis dahin: "
+                  "Ruf an oder schreib uns, was du suchst.",
+                  "You can get accessories at our shop on {a}. We'll show the range here with photos soon. Until then, call "
+                  "or message us with what you're looking for."),
+    "acc_ask": ("Frag uns, ob dein Zubehör da ist", "Ask us whether your accessory is in stock"),
+    "acc_ask_sub": ("Schreib uns, was du suchst", "Tell us what you're looking for"),
+    "acc_in_shop": ("Preis im Laden", "Price in the shop"),
+    "acc_vat": ("Alle Preise inklusive MwSt.", "All prices include VAT."),
+    "wa_acc": ("Hallo TipTop, ich suche Zubehör: ", "Hello TipTop, I'm looking for an accessory: "),
 }
 
 GROUPS = [
@@ -176,6 +196,7 @@ GROUPS = [
     ("mic_", "Spracheingabe"), ("wd_", "Widerruf"), ("lg_", "Rechtstexte"), ("fine_", "Datenschutz-Hinweise"), ("lk_", "Datenschutz-Hinweise"),
     ("gmb_", "Google-Bewertungen"), ("sp_", "Startseite: Ankauf"), ("r_", "Preisrechner"), ("snd_", "Startseite: Kopf"),
     ("call_now", "Navigation"), ("err_", "Formulare"), ("cb_", "Preisrechner"), ("name_l", "Formulare"), ("phone_l", "Formulare"),
+    ("acc_", "Zubehör"),
 ]
 
 ALT = {
@@ -209,7 +230,11 @@ DECORATIVE_PREFIXES = ("and-", "tab-", "lap-", "con-")
 REAL_PHOTOS = {"lab-solder", "lab-ic", "lab-water", "lab-data", "shop-moabit"}
 REP_IMG = {"display": "rep-display", "battery": "rep-battery", "port": "rep-port", "back": "rep-back", "camera": "rep-camera",
            "water": "rep-water", "cport": "rep-port"}
+# Workshop cards, in the order of the prototype's T.lab texts (photo key, repair the card opens). The fourth,
+# "Datenrettung" with lab-data (the owner at his desk), was removed at the owner's request on 9 Dec 2026 (migration
+# content 0003); a new micro-soldering photo will come as a card added in the admin.
 LAB = [("lab-solder", "mainboard"), ("lab-ic", "mainboard"), ("lab-water", "water"), ("lab-data", "data")]
+LAB_REMOVED = {"lab-data"}
 
 
 def group_of(key: str) -> str:
@@ -340,19 +365,24 @@ def seed_media(log=print, refresh: bool = False, keys=None) -> int:
 
 
 def seed_workshop(overwrite: bool = False) -> int:
+    """The workshop cards with the owner's photos. Cards are matched by their photo key, so a card added in the admin is
+    never overwritten with the prototype's texts; the removed "Datenrettung" card (LAB_REMOVED) is never created."""
     T = load()["T"]
+    rows = [(img, rep, de, en) for (img, rep), de, en in zip(LAB, T["de"]["lab"], T["en"]["lab"]) if img not in LAB_REMOVED]
     if WorkshopCard.objects.exists():
         if not overwrite:
             return 0
-        for i, (c, (td, xd), (te, xe)) in enumerate(zip(WorkshopCard.objects.order_by("order"), T["de"]["lab"], T["en"]["lab"])):
-            c.title_de, c.text_de, c.title_en, c.text_en = td, xd, te, xe
-            c.save()
-        return 4
-    for i, ((td, xd), (te, xe)) in enumerate(zip(T["de"]["lab"], T["en"]["lab"])):
-        img, rep = LAB[i]
+        n = 0
+        for img, _rep, (td, xd), (te, xe) in rows:
+            for c in WorkshopCard.objects.filter(image__key=img):
+                c.title_de, c.text_de, c.title_en, c.text_en = td, xd, te, xe
+                c.save()
+                n += 1
+        return n
+    for i, (img, rep, (td, xd), (te, xe)) in enumerate(rows):
         WorkshopCard.objects.create(image=MediaAsset.objects.get(key=img), title_de=td, text_de=xd, title_en=te, text_en=xe,
                                     repair=RepairType.objects.filter(key=rep).first(), order=i)
-    return 4
+    return len(rows)
 
 
 def seed_before_after() -> int:

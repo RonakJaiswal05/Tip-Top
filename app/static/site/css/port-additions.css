@@ -119,3 +119,61 @@
   .hero h1{grid-row:3}.hero-p{grid-row:4}
   .hero-media{grid-row:3 / span 2}
 }
+
+/* Workshop (owner, 9 Dec 2026): the "Datenrettung" card is gone, so three cards sit in one row from 761 px, the middle
+   one lower like the prototype's stagger. 600–760 px: one column; phones keep the swipe row. */
+@media(min-width:761px){
+  .lgrid.lg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lgrid.lg3 .lcard:nth-child(even){margin-top:0}
+  .lgrid.lg3 .lcard:nth-child(3n+2){margin-top:clamp(0px,4vw,56px)}
+}
+@media(min-width:761px) and (max-width:1100px){.lgrid.lg3 .lcard h3{font-size:21px}.lgrid.lg3 .lcard p{font-size:15px}}
+
+/* Header with "Zubehör" (9 Dec 2026): the German links were then 16–60 px too wide between 901 and 1799 px (the nav
+   width is capped at 1320 px up to 1800 px). There the least needed link, "Werkstatt", leaves the header; it stays in
+   the menu, and the section is on the home page. The English links fit at every width (at least 47 px to spare). */
+@media (min-width:901px) and (max-width:1799.98px){html:lang(de) .nav-links .nl-lab{display:none}}
+
+/* Header: the page you are on (Zubehör, Reparaturstatus) keeps its underline */
+.nav-links a[aria-current="page"]{color:var(--ink)}
+.nav-links a[aria-current="page"]::after{transform:scaleX(1)}
+
+/* Accessories page /de/zubehoer/ (owner, 9 Dec 2026): cards like the repair photos, an icon tile until a photo exists */
+.accv{padding:clamp(104px,11vw,136px) 0 clamp(72px,8vw,112px)}
+.acc-lead{margin-top:16px;max-width:52ch;color:var(--muted);font-size:clamp(16px,1.3vw,18.5px)}
+.acc-grid{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.8vw,22px)}
+@media(max-width:1099px){.acc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1800px){.acc-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.acc-card{display:flex;flex-direction:column;min-width:0;border:1.5px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+.acc-fr{position:relative;aspect-ratio:1/1;background:var(--fog)}
+.acc-fr .ph{position:absolute;inset:0}
+.acc-tile{position:absolute;inset:0;display:grid;place-items:center;background:var(--t-phone);color:var(--c-phone);font-size:clamp(56px,7vw,88px)}
+.acc-b{display:flex;flex-direction:column;gap:6px;flex:1;padding:16px 18px 18px;overflow-wrap:anywhere;hyphens:auto}
+.acc-b h2{font-size:clamp(18px,1.5vw,21px);font-stretch:108%;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.acc-d{color:var(--muted);font-size:15px;line-height:1.45}
+.acc-p{margin-top:auto;padding-top:6px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+.acc-p.in-shop{font-size:15px;font-weight:700;color:var(--ink-2)}
+.acc-vat{margin-top:14px;font-size:13.5px;color:var(--muted)}
+.acc-ask{margin-top:clamp(44px,5.5vw,80px);max-width:680px}
+.acc-ask.empty{margin-top:clamp(28px,3.5vw,44px)}
+.acc-ask h2{font-size:clamp(26px,2.8vw,40px);line-height:1.05;letter-spacing:-.02em;max-width:20ch}
+.acc-ask .hero-cta{margin-top:18px}
+.acc-ask.empty .hero-cta{margin-top:0}
+.acc-shop{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px 32px;padding:clamp(18px,2.4vw,26px);border-radius:18px;background:var(--fog)}
+.acc-addr{margin:8px 0 14px;line-height:1.4}
+.acc-addr b{font-size:19px;font-weight:800}
+.acc-shop .btn{height:46px;padding:0 16px;font-size:15px}
+.acc-hours{display:flex;gap:10px;align-items:flex-start}
+.acc-hours>.ico{font-size:18px;margin-top:2px;color:var(--cobalt)}
+.acc-hours .hours{flex:1;min-width:0}
+@media(max-width:599px){
+  .acc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .acc-b{padding:12px 12px 14px;gap:4px}
+  .acc-b h2{font-size:16.5px}
+  .acc-d{font-size:14px}
+  .acc-p{font-size:17px}
+  .acc-shop .btn{width:100%}
+}
+@media(max-width:700px){.acc-shop{grid-template-columns:minmax(0,1fr)}}
+/* narrow phones: without the clock icon today's line ("Donnerstag 10:00–20:00 Uhr", bold) stays on one line */
+@media(max-width:380px){.acc-shop{padding:16px 14px}.acc-hours>.ico{display:none}.acc-hours .hours{font-size:15px}.acc-hours .hours li{gap:8px}}

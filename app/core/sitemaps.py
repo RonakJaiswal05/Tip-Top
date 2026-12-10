@@ -29,7 +29,7 @@ class PagesSitemap(_I18n):
     changefreq = "weekly"
 
     def items(self):
-        keys = ["home", "request", "models"]
+        keys = ["home", "request", "models", "accessories"]
         published = set(LegalPage.objects.values_list("key", flat=True))
         return keys + [k for k in LEGAL_KEYS if k in published]
 
@@ -37,7 +37,7 @@ class PagesSitemap(_I18n):
         return page_url(key)
 
     def priority(self, key):
-        return {"home": 1.0, "models": 0.8, "request": 0.6}.get(key, 0.3)
+        return {"home": 1.0, "models": 0.8, "request": 0.6, "accessories": 0.5}.get(key, 0.3)
 
 
 class ModelsSitemap(_I18n):

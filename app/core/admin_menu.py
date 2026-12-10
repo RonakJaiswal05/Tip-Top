@@ -27,8 +27,8 @@ MENU = [
     ]),
     ("shop", "Laden und Website", [
         ("shops.shop", "Laden und Öffnungszeiten"), ("shops.specialhours", None), ("shops.holiday", None),
-        ("content.contentblock", None), ("content.faq", None), ("content.mediaasset", None), ("content.beforeafter", None),
-        ("content.workshopcard", None),
+        ("content.accessory", None), ("content.contentblock", None), ("content.faq", None), ("content.mediaasset", None),
+        ("content.beforeafter", None), ("content.workshopcard", None),
     ]),
     ("legal", "Rechtstexte", [("legal.legalpage", None), ("legal.legalpageversion", None), ("legal.consentrecord", None)]),
     ("settings", "Einstellungen und Konten", [("core.sitesettings", None), ("auth.user", None), ("core.redirect", None)]),

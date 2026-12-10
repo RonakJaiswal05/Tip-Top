@@ -6,7 +6,10 @@ import json
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from PIL import Image, ImageOps
 
 
@@ -238,3 +241,96 @@ class WorkshopCard(models.Model):
 
     def text(self, lang):
         return self.text_en if lang == "en" else self.text_de
+
+
+def fmt_price(v, lang: str) -> str:
+    """'9,99 €' / '€9.99' (no-break space, like catalog.services.fmt_eur); whole euros without cents ('15 €'), as the
+    repair prices are shown."""
+    if v is None:
+        return ""
+    from decimal import Decimal
+
+    from catalog.services import fmt_eur
+
+    d = Decimal(v).quantize(Decimal("0.01"))
+    if d == d.to_integral_value():
+        return fmt_eur(d, lang)
+    euros, cents = divmod(int(d * 100), 100)
+    whole = f"{euros:,}".replace(",", "." if lang == "de" else ",")
+    return f"{whole},{cents:02d} €" if lang == "de" else f"€{whole}.{cents:02d}"
+
+
+class Accessory(models.Model):
+    """A product on the accessories page /de/zubehoer/ (owner, call of 9 Dec 2026). The owner adds them himself; the
+    photo goes into the media library (key zubehoer-<id>) and gets the four sizes in AVIF/WebP/JPEG like every picture."""
+
+    name_de = models.CharField("Name (Deutsch)", max_length=80, help_text="Zum Beispiel so, wie es auf der Verpackung steht.")
+    name_en = models.CharField("Name (Englisch)", max_length=80, blank=True,
+                               help_text="Leer lassen, wenn der Name auf Englisch gleich ist.")
+    description_de = models.CharField("Kurzbeschreibung (Deutsch)", max_length=200, blank=True,
+                                      help_text="Ein Satz, z. B. für welche Geräte es passt. Kann leer bleiben.")
+    description_en = models.CharField("Kurzbeschreibung (Englisch)", max_length=200, blank=True,
+                                      help_text="Leer lassen, dann steht auf der englischen Seite die deutsche Beschreibung.")
+    price = models.DecimalField("Preis in €", max_digits=7, decimal_places=2, null=True, blank=True,
+                                validators=[MinValueValidator(0)],
+                                help_text="Inklusive MwSt., z. B. 19,90. Leer lassen, dann steht auf der Seite „Preis im Laden“.")
+    photo = models.ImageField("Foto", upload_to="accessories/", blank=True,
+                              help_text="Am besten ein helles Foto vom Produkt, quer oder quadratisch. Ohne Foto zeigt die "
+                                        "Seite ein Symbol.")
+    image = models.ForeignKey(MediaAsset, verbose_name="Bild in der Mediathek", null=True, blank=True, editable=False,
+                              on_delete=models.SET_NULL, related_name="+")
+    order = models.PositiveSmallIntegerField("Reihenfolge", default=0, help_text="Kleinere Zahlen stehen weiter vorn.")
+    active = models.BooleanField("Sichtbar", default=True, help_text="Ausblenden, wenn es gerade nicht vorrätig ist.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Zubehör-Artikel"
+        verbose_name_plural = "Zubehör"
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.name_de
+
+    @property
+    def media_key(self) -> str:
+        return f"zubehoer-{self.pk}"
+
+    def name(self, lang):
+        return (self.name_en if lang == "en" else "") or self.name_de
+
+    def description(self, lang):
+        return (self.description_en if lang == "en" else "") or self.description_de
+
+    def sync_photo(self) -> None:
+        """Put the uploaded photo into the media library (as catalog.services.sync_model_photo does for devices).
+        Without a photo the library copy is hidden, so the page shows the icon tile."""
+        from pathlib import Path
+
+        from core.cache import bump
+
+        if not self.photo:
+            if self.image_id:
+                MediaAsset.objects.filter(pk=self.image_id).update(published=False)
+                Accessory.objects.filter(pk=self.pk).update(image=None)
+                self.image = None
+                bump()
+            return
+        self.photo.open("rb")
+        data = self.photo.read()
+        key = self.media_key
+        a = MediaAsset.objects.filter(key=key).first() or MediaAsset(key=key)
+        a.title = f"Zubehör: {self.name_de}"[:120]
+        a.alt_de, a.alt_en = self.name("de")[:200], self.name("en")[:200]
+        # the card names the product right under the photo, so screen readers skip the picture
+        a.published, a.generated, a.decorative = True, False, True
+        a.image.save(f"{key}{Path(self.photo.name).suffix.lower() or '.jpg'}", ContentFile(data), save=False)
+        a.save()
+        Accessory.objects.filter(pk=self.pk).update(image=a)
+        self.image = a
+
+
+@receiver(post_delete, sender=Accessory, dispatch_uid="accessory-photo-off")
+def _hide_accessory_photo(sender, instance, **kwargs):
+    """A deleted product's photo stays in the media library (nothing is lost) but is no longer published."""
+    if instance.image_id:
+        MediaAsset.objects.filter(pk=instance.image_id).update(published=False)

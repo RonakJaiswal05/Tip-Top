@@ -139,6 +139,22 @@ und im Footer, Adresse `/de/status/`).
 - **Film:** **Einstellungen und Konten → Einstellungen**: „Video im Kopfbereich“ (4:5, stumm, für Computer) und „Film für Handys und
   Tablets“ (9:16 mit Ton, hinter dem Knopf „Film ansehen“). Wenn Sie den Computer-Film austauschen, bitte auch das
   erste Bild ersetzen (Mediathek, Eintrag `hero-film`), sonst springt das Bild beim Start.
+- **Werkstatt-Karten (Startseite, blauer Bereich):** **Laden und Website → Werkstatt-Karten**. Neue Karte: Titel und
+  Text (Deutsch und Englisch), dann unter „Neues Foto hochladen“ das Foto wählen (am besten quer); es kommt
+  automatisch in die Mediathek. „Sichtbar“ ausschalten blendet eine Karte aus, ohne sie zu löschen (so ist die Karte
+  „Datenrettung“ seit 9. Dezember 2026 ausgeblendet). Drei oder sechs Karten stehen am Computer nebeneinander.
+
+## Zubehör
+
+**Laden und Website → Zubehör** (Seite `/de/zubehoer/`, im Menü „Zubehör“)
+
+- **Neuer Artikel:** „Zubehör-Artikel hinzufügen“, Name, kurze Beschreibung (kann leer bleiben), Preis (z. B. `19,90`)
+  und ein Foto. Englisch nur ausfüllen, wenn es anders heißt; sonst steht auf der englischen Seite der deutsche Text.
+- **Ohne Preis** steht „Preis im Laden“, **ohne Foto** ein Symbol. Das Foto wird wie alle Bilder in vier Größen
+  gespeichert.
+- **Nicht vorrätig:** „Sichtbar“ ausschalten. **Reihenfolge:** kleinere Zahlen stehen weiter vorn.
+- Solange kein Artikel sichtbar ist, sagt die Seite, dass es Zubehör im Laden gibt und die Auswahl bald mit Fotos
+  folgt, mit Anruf- und WhatsApp-Knopf.
 
 ## Google-Suche und Werbung
 

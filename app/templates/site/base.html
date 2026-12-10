@@ -37,9 +37,10 @@
     <a href="{{ hp }}#brands">{{ T.nav_brands }}</a>
     <a href="{{ hp }}#repairs">{{ T.nav_repair }}</a>
     <a href="{{ hp }}#sell">{{ T.nav_sell }}</a>
-    <a href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
+    <a class="nl-acc" href="{{ urls.accessories }}"{% if page_key == "accessories" %} aria-current="page"{% endif %}>{{ T.nav_acc }}</a>
+    <a class="nl-lab" href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
     <a href="{{ hp }}#shops">{{ T.nav_shops }}</a>
-    <a class="nl-st" href="{{ urls.status }}">{{ T.nav_status }}</a>
+    <a class="nl-st" href="{{ urls.status }}"{% if page_key == "status" %} aria-current="page"{% endif %}>{{ T.nav_status }}</a>
   </nav>
   <a class="nav-tel" href="tel:{{ S.phone }}"><b>{{ S.phone_display }}</b><small>{{ T.call_now }}</small></a>
   <div class="lang" role="group" aria-label="{{ T.lang_l }}">{% include "site/_lang.html" %}</div>
@@ -53,9 +54,10 @@
     <a href="{{ hp }}#brands">{{ T.nav_brands }}</a>
     <a href="{{ hp }}#repairs">{{ T.nav_repair }}</a>
     <a href="{{ hp }}#sell">{{ T.nav_sell }}</a>
+    <a href="{{ urls.accessories }}"{% if page_key == "accessories" %} aria-current="page"{% endif %}>{{ T.nav_acc }}</a>
     <a href="{{ hp }}#workshop">{{ T.nav_lab }}</a>
     <a href="{{ hp }}#shops">{{ T.nav_shops }}</a>
-    <a href="{{ urls.status }}">{{ T.nav_status }}</a>
+    <a href="{{ urls.status }}"{% if page_key == "status" %} aria-current="page"{% endif %}>{{ T.nav_status }}</a>
   </nav>
   <div class="mnav-foot">
     <a class="btn" href="tel:{{ S.phone }}" id="mnavCall">{% ic "call" %}<span>{{ S.phone_display }}</span></a>
@@ -77,6 +79,7 @@
       {% endfor %}{% if MAIN_SHOP %}<div><h3>{{ T.f_hours_h }}</h3>{% include "site/_hours.html" with shop=MAIN_SHOP %}</div>{% endif %}
       <div><h3>{{ T.f_more }}</h3><ul>
         <li><a href="{{ urls.request }}">{{ T.f_form }}</a></li>
+        <li><a href="{{ urls.accessories }}">{{ T.nav_acc }}</a></li>
         <li><a href="{{ urls.status }}">{{ T.nav_status }}</a></li>
         <li><a href="{{ urls.models }}">{{ T.all_models }}</a></li>
         {% if S.b2b_url %}<li><a href="{{ S.b2b_url }}">{{ T.f_b2b }}</a></li>{% endif %}

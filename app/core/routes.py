@@ -19,6 +19,7 @@ PAGES = {
     "cookies": {"de": "cookies", "en": "cookies"},
     "barrierefreiheit": {"de": "barrierefreiheit", "en": "accessibility"},
     "status": {"de": "status", "en": "status"},  # repair status by ticket number (6 Dec 2026), not in the sitemap
+    "accessories": {"de": "zubehoer", "en": "accessories"},  # accessories the shop sells (owner, call of 9 Dec 2026)
 }
 LEGAL_KEYS = ["impressum", "datenschutz", "agb", "widerruf", "cookies", "barrierefreiheit"]
 

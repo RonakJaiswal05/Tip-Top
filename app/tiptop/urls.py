@@ -7,6 +7,7 @@ from django.contrib.sitemaps.views import sitemap as sitemap_view
 from django.views.decorators.cache import cache_page
 
 from catalog import views as catalog_views
+from content import views as content_views
 from core import views as core_views
 from core.sitemaps import SITEMAPS
 from core.routes import LEGAL_KEYS, PAGES
@@ -46,6 +47,7 @@ for lang in ("de", "en"):
     localized.append(path(f"{PAGES['request'][lang]}/", leads_views.request_page, name=f"request-{lang}"))
     localized.append(path(f"{PAGES['models'][lang]}/", catalog_views.model_index, name=f"models-{lang}"))
     localized.append(path(f"{PAGES['models'][lang]}/<slug:slug>/", catalog_views.model_page, name=f"model-{lang}"))
+    localized.append(path(f"{PAGES['accessories'][lang]}/", content_views.accessories_page, name=f"accessories-{lang}"))
     for key in LEGAL_KEYS + ["withdraw"]:
         localized.append(path(f"{PAGES[key][lang]}/", legal_views.legal_page, {"key": key}, name=f"{key}-{lang}"))
 

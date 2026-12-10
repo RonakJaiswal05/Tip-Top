@@ -1,0 +1,36 @@
+{% extends "site/base.html" %}{% load tt %}
+{% block main %}
+<main id="main" class="accv">
+  <div class="wrap">
+    <div class="acc-head"><h1 class="big">{{ T.acc_h }}</h1><p class="acc-lead">{{ acc_text }}</p></div>
+    {% if items %}
+    <ul class="acc-grid" role="list">{% for a in items %}
+      <li class="acc-card">
+        <div class="acc-fr">{% if a.img %}{% ph a.img "notag" sizes="acc" %}{% else %}<span class="acc-tile" aria-hidden="true">{% ic "cable" 1.4 %}</span>{% endif %}</div>
+        <div class="acc-b">
+          <h2>{{ a.name }}</h2>
+          {% if a.text %}<p class="acc-d">{{ a.text }}</p>{% endif %}
+          <p class="acc-p{% if not a.price %} in-shop{% endif %}">{% if a.price %}{{ a.price }}{% else %}{{ T.acc_in_shop }}{% endif %}</p>
+        </div>
+      </li>{% endfor %}
+    </ul>
+    {% if has_prices %}<p class="acc-vat">{{ T.acc_vat }}</p>{% endif %}
+    {% endif %}
+    <div class="acc-ask{% if not items %} empty{% endif %}">
+      {% if items %}<h2>{{ T.acc_ask }}</h2>{% endif %}
+      <div class="hero-cta">
+        <a class="hc hc-call" href="tel:{{ S.phone }}"><span class="hc-i">{% ic "call" 2 %}</span><span class="hc-t"><b>{{ S.phone_display }}</b><small>{{ T.call_now }}</small></span></a>
+        <a class="hc hc-wa" href="{{ acc_wa }}" target="_blank" rel="noopener"><span class="hc-i">{% ic "wa" 2 %}</span><span class="hc-t"><b>WhatsApp</b><small>{{ T.acc_ask_sub }}</small></span></a>
+      </div>
+      {% if MAIN_SHOP %}{% with sh=MAIN_SHOP %}<div class="acc-shop">
+        <div>
+          <p class="shop-k">{% ic "store" 1.9 %}{{ sh.area }}</p>
+          <p class="acc-addr"><b>{{ sh.street }}</b><br>{{ sh.zip }}</p>
+          <a class="btn line" href="{{ sh.maps }}" target="_blank" rel="noopener">{% ic "store" %}{{ T.directions }}</a>
+        </div>
+        <div class="acc-hours">{% ic "clock" 1.9 %}{% include "site/_hours.html" with shop=sh %}</div>
+      </div>{% endwith %}{% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}
