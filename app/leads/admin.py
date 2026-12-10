@@ -713,7 +713,7 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
             parts.append(format_html('<a class="button" href="{}" title="Öffnet Ihr E-Mail-Programm mit demselben Text wie die '
                                      'WhatsApp-Nachricht">E-Mail: Status senden</a>', mail))
         hint = "" if t.phone or t.email else format_html('<p class="help">Für WhatsApp oder E-Mail bitte Telefonnummer oder E-Mail eintragen.</p>')
-        return format_html(" ".join(["{}"] * len(parts)) + "{}", *parts, hint)
+        return format_html('<div class="tt-linkrow">' + "".join(["{}"] * len(parts)) + "</div>{}", *parts, hint)
 
     @admin.display(description="Anmeldung")
     def online_col(self, t):

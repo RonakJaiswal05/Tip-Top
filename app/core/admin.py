@@ -15,6 +15,10 @@ class SiteSettingsAdmin(RoleAdminMixin, admin.ModelAdmin):
     fieldsets = [
         ("Geschäft", {"fields": ["business_name", "owner_name", "vat_id"],
                       "description": "Erscheint im Footer, im Impressum, in E-Mails, im Ankaufvertrag und in den Daten für Google."}),
+        ("Rechnungen", {"fields": ["vat_rate", "small_business", "invoice_note"],
+                        "description": "Für die Rechnungen aus dem Reparaturauftrag. Bitte vor der ersten echten Rechnung mit Ihrem "
+                                       "Steuerberater abstimmen: 19 % Mehrwertsteuer oder Kleinunternehmer (§ 19 UStG, dann ohne "
+                                       "Mehrwertsteuer). Eine Änderung gilt nur für neue Rechnungen."}),
         ("Kontakt", {"fields": ["whatsapp_number", ("phone", "phone_display"), "contact_email", "instagram_url", "b2b_url"]}),
         ("Benachrichtigungen", {"fields": ["notify_emails", "summary_emails"]}),
         ("Google Sheets", {"fields": ["sheets_enabled", "google_sheet_id", "google_sheet_tab"]}),

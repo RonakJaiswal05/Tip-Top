@@ -202,3 +202,27 @@ button.tt-arrived{background:var(--cobalt)!important;color:#fff!important;font-w
 .tt-lines input{width:100%;box-sizing:border-box}
 .tt-inline td.original p{display:none}
 .tt-inline td.original{padding:0}
+.field-invoices_col a:not(.button):not(.tt-btn){text-decoration:underline;text-underline-offset:2px}
+/* order page: the customer buttons wrap as whole buttons instead of overlapping lines of text (audit, 10 Dec 2026) */
+.tt-linkrow{display:flex;flex-wrap:wrap;gap:8px}
+.tt-linkrow .button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;line-height:1.25;margin:0}
+@media (max-width:600px){.tt-linkrow .button{flex:1 1 calc(50% - 4px);text-align:center}}
+/* notes and status history on phones: each row becomes a small card instead of a table wider than the screen */
+@media (max-width:767px){
+  .tt-inline table,.tt-inline tbody,.tt-inline tr,.tt-inline td{display:block;width:auto!important}
+  .tt-inline thead{display:none}
+  .tt-inline tr.form-row{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .tt-inline td{border:0;padding:2px 0}
+  .tt-inline td.field-text textarea{width:100%!important;box-sizing:border-box}
+  .tt-inline td.field-author,.tt-inline td.field-when,.tt-inline td.field-user{color:var(--ink-soft,#5B6070);font-size:.875rem;display:inline-block;margin-right:12px}
+  .tt-inline tr.empty-form{display:none}
+  .tt-inline td p{margin:0}
+  .tt-inline td.field-status{display:inline-block;margin-right:12px;font-weight:700}
+  .tt-inline td.delete:not(:has(input,a)){display:none}
+  .tt-inline td.delete:has(input[type=checkbox]){display:flex;align-items:center;gap:6px;font-size:.875rem}
+  .tt-inline td.delete:has(input[type=checkbox])::before{content:"Löschen";order:2}
+  .tt-inline tr.add-row td{padding:8px 0}
+}
+/* Django leaves room above each saved row for the hidden "original" line; we don't show it */
+.inline-group .tabular .tt-inline tr.has_original td{padding-top:8px}
+@media (max-width:767px){.inline-group .tabular .tt-inline tr.has_original td{padding-top:2px}}

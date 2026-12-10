@@ -34,8 +34,8 @@ class RepairOrderTests(SeededTestCase):
     def test_home_rail_and_model_page(self):
         html = Client().get("/de/").content.decode()
         rail = html[html.index('id="rail"'):html.index("</div>", html.index('id="rail"'))]
-        keys = [k for k in ("display", "battery", "port", "diagnosis") if f'data-rail="{k}"' in rail]
-        self.assertEqual(keys, ["display", "battery", "port", "diagnosis"])
+        keys = [k for k in ("display:p", "battery", "port", "diagnosis") if f'data-rail="{k}"' in rail]
+        self.assertEqual(keys, ["display:p", "battery", "port", "diagnosis"])
         self.assertLess(rail.index('data-rail="port"'), rail.index('data-rail="diagnosis"'))
         self.assertIn('class="icon-tile"', rail)  # the diagnosis has no photo: an icon tile, not another repair's photo
         page = Client().get("/de/reparatur/apple-iphone-15/").content.decode()
@@ -110,13 +110,12 @@ class TicketTests(SeededTestCase):
         return RepairTicket.objects.create(**data)
 
     def test_numbers_are_random_and_readable(self):
-        from leads.models import TICKET_ALPHABET, normalise_ticket
+        from leads.models import normalise_ticket
 
         codes = {self.make().code for _ in range(20)}
         self.assertEqual(len(codes), 20)
         for c in codes:
-            self.assertEqual(len(c), 6)
-            self.assertTrue(set(c) <= set(TICKET_ALPHABET))
+            self.assertRegex(c, r"^\d{6}$")  # 6 digits since the call of 9 Dec 2026
         self.assertEqual(normalise_ticket(" tt-7k4 q9m "), "7K4Q9M")
 
     def test_status_page_shows_device_and_steps_not_the_customer(self):
@@ -183,10 +182,13 @@ class TicketTests(SeededTestCase):
             "status": "received", "repair": "Display Reparatur", "name": "Erika Muster", "phone": "0176 1234567", "language": "en",
             "device": "iPhone 15", "request": req.pk, "created_at_0": "06.12.2026", "created_at_1": "12:00:00",
             "events-TOTAL_FORMS": "0", "events-INITIAL_FORMS": "0", "events-MIN_NUM_FORMS": "0", "events-MAX_NUM_FORMS": "1000",
+            "notes_list-TOTAL_FORMS": "1", "notes_list-INITIAL_FORMS": "0", "notes_list-MIN_NUM_FORMS": "0",
+            "notes_list-MAX_NUM_FORMS": "1000", "notes_list-0-text": "Kunde zahlt bar",
         })
         self.assertEqual(r.status_code, 302, r.content[:3000])
         t = RepairTicket.objects.get()
         self.assertEqual(t.created_by.username, "frontdesk")
+        self.assertEqual(t.notes_list.get().author.username, "frontdesk")  # a note on the new order, with its author
         req.refresh_from_db()
         self.assertEqual(req.status, "in_repair")
         page = c.get(f"/admin/leads/repairticket/{t.pk}/change/").content.decode()

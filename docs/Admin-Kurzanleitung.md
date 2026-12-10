@@ -1,6 +1,6 @@
 # TipTop Admin: Kurzanleitung
 
-Für Mostafa Khodr und das Team. Stand: 7. Dezember 2026. Der Admin ist unter `/admin/` der Website erreichbar
+Für Mostafa Khodr und das Team. Stand: 10. Dezember 2026. Der Admin ist unter `/admin/` der Website erreichbar
 (https://tiptophandyreparatur.de/admin/).
 
 ## Anmelden
@@ -47,36 +47,84 @@ Ankauf mit Fotos und Widerrufe. Neue Anfragen stehen oben.
 
 ## Reparaturaufträge und Reparaturstatus
 
-Wenn ein Kunde sein Gerät abgibt, legen Sie einen **Reparaturauftrag** an. Der Kunde bekommt eine Auftragsnummer
-(z. B. `TT-K7M-4QP`) und kann den Stand jederzeit auf der Website unter **Reparaturstatus** nachsehen (Link im Menü
-und im Footer, Adresse `/de/status/`).
+Wenn ein Kunde sein Gerät abgibt, legen Sie einen **Reparaturauftrag** an. Der Kunde bekommt eine **sechsstellige
+Auftragsnummer** (z. B. `482913`) und kann den Stand jederzeit auf der Website unter **Reparaturstatus** nachsehen
+(Link im Menü und im Footer, Adresse `/de/status/`). Alte Nummern mit Buchstaben (`TT-K7M-4QP`) funktionieren weiter.
 
 - **Anlegen:** auf der Startseite **Neuer Reparaturauftrag**, oder bei einer Anfrage den Knopf
   „Reparaturauftrag anlegen“ (dann sind Gerät, Reparatur, Name und Telefon schon ausgefüllt). Preis eintragen, wenn
-  er vereinbart ist.
-- **Abholschein drucken:** im Auftrag der Knopf „Abholschein drucken“. Darauf stehen Auftragsnummer, Gerät, Reparatur,
-  Preis und ein QR-Code zur Statusseite (Format A6).
+  er vereinbart ist. Für eine Rechnung über 250 € auch die **Adresse** des Kunden.
+- **Speichern:** „Speichern“ (zurück zur Liste) oder „Speichern und hier bleiben“ (der Auftrag bleibt offen, z. B. um
+  gleich den Abholschein zu drucken).
+- **Abholschein und Gerät-Aufkleber drucken:** im Auftrag unter „Für den Kunden“. Der Abholschein (Auftragsnummer,
+  Gerät, Reparatur, Preis, QR-Code zur Statusseite) ist für einen Etikettendrucker mit 62-mm-Rolle gemacht
+  (62 × 100 mm), der Aufkleber für das Gerät ist 62 × 29 mm mit derselben Nummer. Empfohlen: **Brother QL-800** (USB)
+  oder **QL-820NWB** (WLAN) mit der Endlosrolle **DK-22205** (62 mm); für fertige Aufkleber passt auch **DK-11209**.
+  Im Druckfenster „Ränder: Keine“ wählen. Ohne Etikettendrucker: auf der Druckseite „Normaler Drucker (A6)“.
 - **Status ändern:** Auftrag öffnen, Status wählen (Angenommen, Diagnose läuft, Wartet auf Ersatzteil, In Reparatur,
   Abholbereit, Abgeholt, Ohne Reparatur abgeschlossen), speichern. Mehrere auf einmal: in der Liste anhaken, unter
-  der Liste eine Aktion wählen. Jede Änderung steht mit Uhrzeit im Statusverlauf und auf der Statusseite.
-- **Finden:** Auftragsnummer (so wie auf dem Abholschein, z. B. `TT-K7M-4QP`), Name oder Telefonnummer oben auf
-  der Startseite ins Suchfeld eingeben.
-- **Kunden informieren:** „Senden“ in der Spalte WhatsApp der Liste oder der grüne Knopf „WhatsApp: Status senden“
-  im Auftrag öffnet WhatsApp mit Auftragsnummer, aktuellem Status und dem Link zur Statusseite. Sie tippen nur noch
-  auf Senden.
+  der Liste eine Aktion wählen. Jede Änderung steht mit Uhrzeit im **Statusverlauf** und auf der Statusseite.
+- **Finden:** Auftragsnummer, Name oder Telefonnummer oben auf der Startseite oder über der Liste ins Suchfeld
+  eingeben. Über der Liste stehen Knöpfe je Status mit der Anzahl (z. B. „Abholbereit 3“): ein Klick zeigt nur diese.
+- **Kunden informieren:** „Senden“ in der Spalte WhatsApp der Liste oder im Auftrag der grüne Knopf
+  „WhatsApp: Status senden“ öffnet WhatsApp mit Auftragsnummer, aktuellem Status und dem Link zur Statusseite. Hat der
+  Kunde eine E-Mail-Adresse angegeben, öffnet „E-Mail: Status senden“ Ihr E-Mail-Programm mit demselben Text. Sie
+  tippen nur noch auf Senden.
+- **Interne Notizen:** so viele, wie Sie möchten (z. B. „Display bestellt“, „Kunde zahlt bar“). Jede Notiz zeigt, wer
+  sie geschrieben hat und wann. Der Kunde sieht sie nie. Löschen darf nur der Inhaber.
 - **„Nachricht an den Kunden“** erscheint auf der Statusseite (z. B. „Ersatzteil kommt am Dienstag“). Name,
-  Telefonnummer und interne Notizen sieht der Kunde nie.
+  Telefonnummer und Notizen sieht der Kunde nie.
 - 30 Tage nach „Abgeholt“ ist der Auftrag auf der Website nicht mehr abrufbar; im Admin bleibt er.
 - Die Startseite zeigt jedes Gerät im Laden mit seinem Status (siehe „Die Startseite“).
 
+### Online angemeldet (Kunde kommt ohne Termin)
+
+Im Preisrechner auf der Website kann sich ein Kunde mit **„Ohne Termin vorbeikommen“** anmelden: Name, Telefon,
+wann er kommt (jetzt gleich oder eine halbe Stunde zur Auswahl, bis drei Tage im Voraus) und auf Wunsch E-Mail und
+eine Nachricht. Er bekommt sofort seine Auftragsnummer.
+
+- Im Admin steht der Auftrag mit dem Status **„Online angemeldet“** (blau) oben auf der Startseite, mit Uhrzeit,
+  Gerät, Reparatur und Preis aus dem Rechner.
+- Kommt der Kunde: Auftrag öffnen (oder auf der Startseite) **„Kunde ist da: Gerät annehmen“**. Der Status wird
+  „Angenommen“, die Uhrzeit steht im Verlauf, und Sie drucken Abholschein und Aufkleber wie sonst.
+- Kommt niemand, wird die Anmeldung nach 48 Stunden automatisch gelöscht.
+
+### Rechnungen
+
+- **Rechnung erstellen:** im Auftrag unter „Rechnung“ **„Rechnung erstellen (PDF)“**. Positionen und Beträge sind aus
+  dem Auftrag vorausgefüllt (Bruttopreise, so wie der Kunde zahlt), Zahlungsart wählen, erstellen. Die Rechnung
+  bekommt eine fortlaufende Nummer (`RE-2026-0001`, `RE-2026-0002` …) und lässt sich als PDF öffnen und drucken.
+- Über 250 € braucht die Rechnung die Adresse des Kunden; ohne Adresse sagt das Formular Bescheid.
+- **Eine Rechnung wird nie geändert oder gelöscht.** Ist eine falsch: **Tägliche Arbeit → Rechnungen**, die Rechnung
+  anhaken, Aktion **„Stornieren“**. Das erzeugt eine Stornorechnung mit eigener Nummer und negativem Betrag (nur
+  Inhaber und Manager). Danach eine neue, richtige Rechnung erstellen.
+- **Mehrwertsteuer:** unter **Einstellungen und Konten → Einstellungen → Rechnungen**: MwSt.-Satz (19 %) oder
+  „Kleinunternehmer (§ 19 UStG)“ (dann ohne Mehrwertsteuer), dazu ein Hinweis unter jeder Rechnung (z. B.
+  Bankverbindung). **Bitte mit Ihrem Steuerberater abstimmen, bevor Sie die erste echte Rechnung schreiben.**
+
 ## Preise
 
-- **Preisliste (alle Modelle auf einen Blick):** **Preise und Geräte → Preisliste**. Geräteart
-  oben wählen (Smartphone, Tablet, Laptop, Konsole), Preise in der Tabelle ändern, unten „Geänderte Preise
-  speichern“. Geänderte Felder werden blau. Leeres Feld = „Preis auf Anfrage“, „–“ = gibt es bei diesem Gerät
-  nicht. Mit „Alle Reparaturen“ sehen Sie jede Spalte.
-- **Ihre Preisliste auf einmal einspielen:** **Preisliste → Import (CSV oder Excel)**. Am einfachsten zuerst
-  **Export** herunterladen, in Excel ausfüllen und wieder importieren. Sie sehen vorher eine Vorschau.
+### So ändern Sie Preise (Kurzfassung)
+
+1. **Preise und Geräte → Preisliste** öffnen.
+2. Oben die Geräteart wählen: Smartphone, Tablet, Laptop oder Konsole. Mit dem Suchfeld finden Sie ein Modell
+   schnell (z. B. „iPhone 13“).
+3. In der Zeile des Modells den Preis in die Spalte der Reparatur schreiben, z. B. `149` oder `149,90`. Das Feld wird
+   blau.
+4. Unten **„Geänderte Preise speichern“**. Fertig: Website, Preisrechner und Modellseite zeigen sofort den neuen Preis.
+
+- **Display:** zwei Spalten, **Premium** (gutes Nachbau-Display) und **Original**. Der Rechner zeigt dafür zwei
+  Karten mit festem Preis, z. B. „Display Reparatur Premium 149 €“ und „Display Reparatur Original 219 €“. Gibt es
+  für ein Gerät kein Original, unter **Geräte** „Original-Teil angeboten“ ausschalten (siehe unten).
+- **„ab“-Preise:** nur die **Mainboard-Reparatur** steht als „ab …“ da, weil der Preis erst nach der Diagnose feststeht.
+  Alle anderen Preise sind Festpreise. Auf der Startseite steht bei den Reparaturen „ab“, weil dort der günstigste
+  Preis über alle Modelle gezeigt wird.
+- **Leeres Feld** = „Preis auf Anfrage“, **„–“** = gibt es bei diesem Gerät nicht. Mit „Alle Reparaturen“ sehen Sie
+  jede Spalte.
+- **Viele Preise auf einmal:** **Preisliste → Export** (Excel) herunterladen, in Excel ändern, unter
+  **Preisliste → Import (CSV oder Excel)** wieder hochladen. Sie sehen vorher eine Vorschau und bestätigen erst dann.
+- **Viele Preise um X % oder X € ändern** (z. B. alle Akku-Preise von Samsung um 10 %): **Preisliste → Gesammelt
+  ändern**. Auf Wunsch mit Datum „Gültig ab“, dann ändert die Website die Preise an dem Tag selbst.
 - **Ein Gerät einzeln:** **Preisliste → Einzelnes Modell bearbeiten**, Gerät links wählen.
 - Jede Änderung steht in der Historie und lässt sich zurücknehmen. Wenn die echten Preise drin sind: unter
   **Einstellungen und Konten → Einstellungen** „Preise sind Platzhalter“ ausschalten.
@@ -106,14 +154,17 @@ und im Footer, Adresse `/de/status/`).
 
 **Preise und Geräte → Reparaturarten**
 
-- **Neue Reparatur oder Kombination** (z. B. „Backcover + Display“): „Reparaturart hinzufügen“, Name Deutsch
-  und Englisch, Symbol, dann unten:
+- **Neue Reparatur oder Kombination** (z. B. „Display + Backcover“ zu einem Paketpreis): „Reparaturart
+  hinzufügen“, Name Deutsch und Englisch (z. B. „Display + Backcover Reparatur“ / „Screen + back cover repair“),
+  Symbol, dann unten:
   - **Für welche Geräte?** eine Zeile je Geräteart (bei Konsolen je Konsolentyp). Unter „Bedingung“ können Sie
     sie auf Geräte mit Face ID, Touch ID oder Kopfhörerbuchse beschränken.
   - **Grundpreise:** ein Preis je Geräteart. Daraus berechnet die Website beim Speichern Startpreise für alle
     passenden Geräte.
 - **Premium und Original:** Haken = zwei Preise (Premium-Teil und Original-Teil). Ausschalten macht den
   Premium-Preis zum einzigen Preis; Einschalten übernimmt den bisherigen Preis für beide Teile.
+  Danach in der **Preisliste** die Preise je Modell eintragen. Die Kombination erscheint im Rechner als eigene Karte;
+  der Kunde kann weiterhin auch beide Reparaturen einzeln wählen.
 - **Reparatur nur bei einer Geräteart entfernen** (z. B. bei Tablets): Reparaturart öffnen, die Zeile dieser
   Geräteart unter „Für welche Geräte?“ löschen.
 - **Ganz löschen** (z. B. „Fehlerdiagnose“): Reparaturart öffnen, „Löschen“. Ihre Preise werden mit gelöscht.
@@ -125,10 +176,12 @@ und im Footer, Adresse `/de/status/`).
   `before`), neues Bild hochladen, speichern. Die Website erzeugt vier Größen selbst (400 bis 1600 Pixel breit, als
   AVIF, WebP und JPEG), jedes Handy lädt nur die Größe, die es braucht. Bitte bei echten Fotos „KI-generiert“
   ausschalten.
-- **Reparaturfotos je Marke:** iPhones zeigen die `rep-…`-Fotos, alle anderen Handys die `and-…`-Fotos. Eine Marke
-  kann eigene Fotos bekommen: neues Bild mit dem Schlüssel `<marke>-<reparatur>` hochladen, z. B. `google-display`,
-  `google-back`, `samsung-battery`. Dann sehen alle Handys dieser Marke dieses Foto, die übrigen Reparaturen behalten
-  das allgemeine.
+- **Reparaturfotos:** jede Reparatur zeigt ihr eigenes Foto (Kameraglas, Frontkamera, Face ID, Lautsprecher, Mainboard
+  usw.), nie das Foto einer anderen Reparatur. iPhones zeigen die `rep-…`-Fotos, Samsung die `samsung-…`-Fotos,
+  Google Pixel die `google-…`-Fotos, alle anderen Handys die `and-…`-Fotos (wo es keins gibt, ein Symbol in der
+  Gerätefarbe). Tablets, Laptops und Konsolen haben `tab-…`, `lap-…`, `con-…`. Eine weitere Marke bekommt eigene
+  Fotos, indem Sie ein Bild mit dem Schlüssel `<marke>-<reparatur>` hochladen, z. B. `xiaomi-display` oder
+  `xiaomi-battery`. Dann sehen alle Handys dieser Marke dieses Foto; die übrigen Reparaturen behalten das allgemeine.
 - **Gerätefoto (Modellseite und Preisrechner):** Die Website nimmt das erste, das es gibt:
   1. ein Foto genau dieses Modells: im Gerät unter „Foto“ hochladen (es landet automatisch in der Mediathek, unter
      dem URL-Namen des Geräts, z. B. `google-pixel-9`);
@@ -136,7 +189,10 @@ und im Footer, Adresse `/de/status/`).
      `google-phone`, `samsung-tablet`, `apple-laptop` (Gerätearten: `phone`, `tablet`, `laptop`, `console`);
   3. sonst das allgemeine Foto der Geräteart (`cat-phone` usw.).
   Am Computer ist das Foto höchstens 440 Pixel breit und passt neben den Text, ohne über den Bildschirm zu ragen.
-- **Film:** **Einstellungen und Konten → Einstellungen**: „Video im Kopfbereich“ (4:5, stumm, für Computer) und „Film für Handys und
+- **Film:** Seit 10. Dezember 2026 zeigt die Website den **Erklärfilm** (91 Sekunden): Lena lässt ihr Handy fallen,
+  findet TipTop online, sieht den Preis, kommt ohne Termin vorbei, bekommt ihren Abholschein mit Auftragsnummer,
+  verfolgt den Status online und holt das Handy ab. Die Hochkant-Fassung für Instagram, TikTok und den WhatsApp-Status
+  ist `video/TipTop-Erklaervideo-9x16.mp4`. Austauschen: **Einstellungen und Konten → Einstellungen**: „Video im Kopfbereich“ (4:5, stumm, für Computer) und „Film für Handys und
   Tablets“ (9:16 mit Ton, hinter dem Knopf „Film ansehen“). Wenn Sie den Computer-Film austauschen, bitte auch das
   erste Bild ersetzen (Mediathek, Eintrag `hero-film`), sonst springt das Bild beim Start.
 - **Werkstatt-Karten (Startseite, blauer Bereich):** **Laden und Website → Werkstatt-Karten**. Neue Karte: Titel und
