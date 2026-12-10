@@ -32,3 +32,14 @@ def apply_retention() -> dict:
     # audit log: 12 months
     out["audit"] = LogEntry.objects.filter(timestamp__lt=now - timedelta(days=settings.AUDIT_RETENTION_DAYS)).delete()[0]
     return out
+
+
+@shared_task
+def purge_prebookings() -> int:
+    """Online walk-in bookings ("Online angemeldet") that nobody confirmed at the counter within 48 hours are deleted
+    (owner, call of 9 Dec 2026: "wenn er nicht kommt, automatisch löschen"). Runs every hour."""
+    from leads.models import PREBOOK_HOURS, RepairTicket
+
+    return RepairTicket.objects.filter(
+        status=RepairTicket.Status.PREBOOKED, created_at__lt=timezone.now() - timedelta(hours=PREBOOK_HOURS)
+    ).delete()[0]

@@ -137,12 +137,15 @@ def counter_context(request, now, tickets, actionable) -> dict:
         items = rows.get(key, [])
         board.append({"key": key, "label": labels[key], "n": counts.get(key, 0), "more": max(0, len(items) - BOARD_CARDS),
                       "items": [{"t": t, "since": since(t.created_at, now)} for t in items[:BOARD_CARDS]]})
+    # online walk-in bookings (9 Dec 2026): who is coming, with "Kunde ist da" on each
+    prebooked = [{"t": t, "when": t.arrival_label()} for t in
+                 tickets.filter(status="prebooked").select_related("device_model__brand").order_by("arrival_at", "created_at")[:12]]
     new = actionable.filter(status="new").order_by("-created_at")
     late = now - timedelta(hours=2)
     first = (user.first_name or user.get_username()).strip()
     return {
         "greeting": next(g for h, g in GREETINGS if now.hour < h), "first_name": first, "now": now,
-        "board": board, "board_total": sum(c["n"] for c in board),
+        "board": board, "board_total": sum(c["n"] for c in board), "prebooked": prebooked,
         "new_requests": [{"r": r, "late": r.created_at <= late, "wait": waited(r.created_at, now)} for r in new[:8]], "new_n": new.count(),
         "can": {
             "ticket_add": user.has_perm("leads.add_repairticket"), "tickets": user.has_perm("leads.view_repairticket"),

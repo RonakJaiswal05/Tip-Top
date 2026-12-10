@@ -23,6 +23,30 @@ SITE_IMGS = {
     # the same picture serves iPhones (rep-) and the other phones (and-).
     "rep-diagnosis": "Repair: fault diagnosis (phone)",
     "and-diagnosis": "Repair: fault diagnosis (phone)",
+    # Call of 9 Dec 2026: a photo per repair (camera glass, Face ID etc. showed the display photo), Samsung pictures
+    # only on Samsung phones, a Pixel set for Google, diagnosis photos for tablets, laptops and consoles. Made in Canva
+    # in the repair photos' style; files in app/seed/img.
+    "rep-camglass": "Repair: camera glass (iPhone)",
+    "rep-frontcam": "Repair: front camera (iPhone)",
+    "rep-faceid": "Repair: Face ID (iPhone)",
+    "rep-speaker": "Repair: speaker (iPhone)",
+    "rep-mainboard": "Repair: mainboard (phone)",
+    "and-mainboard": "Repair: mainboard (phone)",
+    "samsung-display": "Repair: display (Samsung)",
+    "samsung-battery": "Repair: battery (Samsung)",
+    "samsung-port": "Repair: charging port (Samsung)",
+    "samsung-back": "Repair: back cover (Samsung)",
+    "samsung-camera": "Repair: camera (Samsung)",
+    "samsung-water": "Repair: water damage (Samsung)",
+    "google-display": "Repair: display (Google Pixel)",
+    "google-battery": "Repair: battery (Google Pixel)",
+    "google-port": "Repair: charging port (Google Pixel)",
+    "google-back": "Repair: back cover (Google Pixel)",
+    "google-camera": "Repair: camera (Google Pixel)",
+    "google-phone": "Device: Google Pixel",
+    "tab-diagnosis": "Repair: fault diagnosis (tablet)",
+    "lap-diagnosis": "Repair: fault diagnosis (laptop)",
+    "con-diagnosis": "Repair: fault diagnosis (console)",
 }
 
 # The film the site shows, when it is not the chat's latest (6 Dec 2026, Ronak: back to the story film of 27 Nov).
@@ -38,7 +62,7 @@ def film_source(name: str) -> Path:
 
 
 # Site images that share one file (key -> file name in app/seed/img)
-SITE_IMG_FILE = {"and-diagnosis": "rep-diagnosis"}
+SITE_IMG_FILE = {"and-diagnosis": "rep-diagnosis", "and-mainboard": "rep-mainboard"}
 
 # Texts only the prototype needed (admin preview, image prompt tool, "saved in this browser" notes)
 DROP = {
@@ -136,7 +160,7 @@ NEW = {
     "st_lead": ("Gib deine Auftragsnummer ein. Du findest sie auf deinem Abholschein oder in unserer WhatsApp-Nachricht.",
                 "Enter your ticket number. You'll find it on your receipt or in our WhatsApp message."),
     "st_label": ("Auftragsnummer", "Ticket number"),
-    "st_ph": ("z. B. TT-7K4-Q9M", "e.g. TT-7K4-Q9M"),
+    "st_ph": ("z. B. 482913", "e.g. 482913"),
     "st_btn": ("Status ansehen", "Check status"),
     "st_fine": ("Hier stehen nur dein Gerät und der Stand der Reparatur, kein Name und keine Telefonnummer.",
                 "This page only shows your device and the repair status, no name or phone number."),
@@ -159,6 +183,37 @@ NEW = {
     "wa_ticket": ("Hallo, hier ist TipTop Service 24. Dein Reparaturauftrag {nr} ({d}): {s}. Den Stand siehst du jederzeit hier: {u}",
                   "Hi, this is TipTop Service 24. Your repair {nr} ({d}): {s}. You can check the status any time here: {u}"),
     "wa_ticket_q": ("Hallo TipTop, ich habe eine Frage zu meinem Auftrag {nr}.", "Hi TipTop, I have a question about my repair {nr}."),
+    # Call of 9 Dec 2026: display as two cards, direct call, route, walk-in booking with an order number, email status
+    "tier_p_n": ("Premium", "Premium"),
+    "tier_o_n": ("Original", "Original"),
+    "call_b": ("Jetzt anrufen", "Call now"),
+    "route_b": ("Route in Google Maps", "Directions in Google Maps"),
+    "wb_b": ("Ohne Termin vorbeikommen", "Walk in without an appointment"),
+    "wb_s": ("Online anmelden, Auftragsnummer sofort", "Book online, get your order number straight away"),
+    "wb_when": ("Wann kommst du?", "When will you come?"),
+    "wb_now": ("Jetzt gleich", "Right now"),
+    "wb_email": ("E-Mail (freiwillig)", "Email (optional)"),
+    "wb_notes": ("Hinweis für uns (freiwillig)", "Note for us (optional)"),
+    "wb_notes_ph": ("z. B. Gerät ist nass geworden", "e.g. the phone got wet"),
+    "wb_send": ("Anmelden und Auftragsnummer erhalten", "Book and get your order number"),
+    "wb_closed": ("Gerade sind keine Zeiten frei. Ruf uns an oder schreib uns auf WhatsApp.",
+                  "No times available right now. Give us a call or message us on WhatsApp."),
+    "wb_done_t": ("Du bist angemeldet", "You're booked in"),
+    "wb_done_nr": ("Deine Auftragsnummer", "Your order number"),
+    "wb_done_p": ("Wir erwarten dich {w} in der Beusselstraße 18. Nenn uns im Laden einfach diese Nummer. Den Stand deiner "
+                  "Reparatur siehst du danach jederzeit unter Reparaturstatus.",
+                  "We expect you {w} at Beusselstraße 18. Just tell us this number in the shop. After that you can check your "
+                  "repair any time under Repair status."),
+    "wb_at": ("{d} um {t} Uhr", "{d} at {t}"),
+    "wb_done_keep": ("Kommst du nicht, löschen wir die Anmeldung nach 48 Stunden.",
+                     "If you don't come, we delete the booking after 48 hours."),
+    "wb_status": ("Status ansehen", "Check status"),
+    "fine_wb": ("Wir nutzen deine Angaben nur für diesen Reparaturauftrag. Mehr in der {p}.",
+                "We only use your details for this repair. More in our {p}."),
+    "err_arrival": ("Bitte wähl eine Uhrzeit.", "Please pick a time."),
+    "err_email": ("Bitte prüf deine E-Mail-Adresse oder lass das Feld leer.", "Please check your email address or leave it empty."),
+    "st_prebooked": ("Online angemeldet, bring dein Gerät vorbei", "Booked online, bring your device in"),
+    "mail_ticket_subj": ("Dein Reparaturauftrag {nr}: {s}", "Your repair {nr}: {s}"),
     "wd_mail_err": ("Die Bestätigung konnte nicht sofort verschickt werden. Wir senden sie, sobald es geht, und melden uns.",
                     "We couldn't send the confirmation straight away. We'll send it as soon as possible and get in touch."),
 }
@@ -204,7 +259,7 @@ ALT = {
 DECORATIVE = {"hero", "cat-phone", "cat-tablet", "cat-laptop", "cat-console", "rep-display", "rep-battery", "rep-port",
               "rep-back", "rep-camera", "rep-water", "sell", "lab-solder", "lab-ic", "lab-water", "lab-data", "shop-moabit"}
 # Repair photos per device type (catalog.services.REPAIR_PHOTO_KEYS): decorative, the card names the repair.
-DECORATIVE_PREFIXES = ("and-", "tab-", "lap-", "con-")
+DECORATIVE_PREFIXES = ("and-", "tab-", "lap-", "con-", "rep-", "samsung-", "google-")
 # The owner's own photos (CLAUDE.md "What already exists"); everything else was generated and gets replaced.
 REAL_PHOTOS = {"lab-solder", "lab-ic", "lab-water", "lab-data", "shop-moabit"}
 REP_IMG = {"display": "rep-display", "battery": "rep-battery", "port": "rep-port", "back": "rep-back", "camera": "rep-camera",

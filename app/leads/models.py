@@ -315,32 +315,45 @@ class PurchaseContract(models.Model):
 # ---------- Repair tickets (client, 6 Dec 2026) ----------
 # A ticket is opened when a device is handed in. The customer gets its number on the receipt or by WhatsApp and can
 # look up the status on /de/status/. The page shows the device, the status and an optional note, never a name or a
-# phone number. Numbers are random (24 easy-to-read characters, no 0/O, 1/I, 2/Z, 5/S, 8/B), so they can't be guessed
-# by counting up; lookups are rate-limited per IP.
+# phone number. Since 10 Dec 2026 (owner, call of 9 Dec: "Auftragsnummer nur mit Zahlen") new numbers are six digits,
+# random rather than counting up so they can't be guessed one after another; lookups are rate-limited per IP. Older
+# tickets keep their letter codes (TT-NWA-4Q3), which still work everywhere.
 
-TICKET_ALPHABET = "ACDEFGHJKMNPQRTUVWXY3479"
+TICKET_ALPHABET = "ACDEFGHJKMNPQRTUVWXY3479"  # the letter codes of tickets made before 10 Dec 2026
 TICKET_VISIBLE_DAYS = 30  # after pickup the status page stops showing the ticket
 
 
 def normalise_ticket(raw: str) -> str:
-    """'tt-7k4 q9m' -> '7K4Q9M' (case, spaces, dashes and the TT prefix don't matter)."""
+    """'482 913' -> '482913', 'tt-7k4 q9m' -> '7K4Q9M' (case, spaces, dashes and the TT prefix don't matter)."""
     s = "".join(ch for ch in (raw or "").upper() if ch.isalnum())
     if s.startswith("TT") and len(s) > 6:
         s = s[2:]
     return s[:12]
 
 
+def ticket_number(code: str) -> str:
+    """How a number is shown and printed: '482913' (since 10 Dec 2026) or 'TT-7K4-Q9M' (older tickets)."""
+    c = code or "------"
+    return c if c.isdigit() else f"TT-{c[:3]}-{c[3:]}"
+
+
 def new_ticket_code() -> str:
     import secrets
 
     while True:
-        code = "".join(secrets.choice(TICKET_ALPHABET) for _ in range(6))
+        code = str(100000 + secrets.randbelow(900000))
         if not RepairTicket.objects.filter(code=code).exists():
             return code
 
 
+PREBOOK_HOURS = 48  # an online walk-in booking nobody confirmed at the counter is deleted after this (owner, 9 Dec 2026)
+
+
 class RepairTicket(models.Model):
     class Status(models.TextChoices):
+        # online booking "ohne Termin vorbeikommen" (call of 9 Dec 2026): the customer has a number but the device is not
+        # here yet. At the counter: "Kunde ist da" sets it to Angenommen. Not confirmed within 48 hours: deleted.
+        PREBOOKED = "prebooked", "Online angemeldet"
         RECEIVED = "received", "Angenommen"
         DIAGNOSIS = "diagnosis", "Diagnose läuft"
         PARTS = "parts", "Wartet auf Ersatzteil"
@@ -351,6 +364,10 @@ class RepairTicket(models.Model):
 
     DONE = (Status.COLLECTED, Status.CLOSED)
 
+    class Source(models.TextChoices):
+        COUNTER = "counter", "Im Laden angelegt"
+        ONLINE = "online", "Online angemeldet (Website)"
+
     code = models.CharField("Auftragsnummer", max_length=12, unique=True, editable=False)
     status = models.CharField("Status", max_length=12, choices=Status.choices, default=Status.RECEIVED, db_index=True)
     request = models.ForeignKey(
@@ -360,7 +377,15 @@ class RepairTicket(models.Model):
     name = models.CharField("Name", max_length=120, blank=True)
     phone = models.CharField("Telefon", max_length=40, blank=True, help_text="Für die WhatsApp-Nachrichten zum Status.")
     email = models.EmailField("E-Mail", blank=True)
+    address = models.TextField("Adresse", blank=True, help_text="Straße, PLZ und Ort. Nur nötig für eine Rechnung über 250 €.")
     language = models.CharField("Sprache des Kunden", max_length=2, choices=[("de", "Deutsch"), ("en", "Englisch")], default="de")
+    source = models.CharField("Herkunft", max_length=8, choices=Source.choices, default=Source.COUNTER, editable=False)
+    arrival_at = models.DateTimeField(
+        "Kommt vorbei", null=True, blank=True, editable=False,
+        help_text="Bei Online-Anmeldung: wann der Kunde kommen will.",
+    )
+    customer_note = models.TextField("Nachricht vom Kunden", blank=True, editable=False)
+    confirmed_at = models.DateTimeField("Gerät abgegeben am", null=True, blank=True, editable=False)
     device_model = models.ForeignKey(
         "catalog.DeviceModel", verbose_name="Gerät (Katalog)", null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets"
     )
@@ -371,7 +396,6 @@ class RepairTicket(models.Model):
         "Nachricht an den Kunden", max_length=300, blank=True,
         help_text="Steht auf der Statusseite, z. B. „Das Ersatzteil kommt am Donnerstag.“ Bitte keine Namen oder Telefonnummern.",
     )
-    notes = models.TextField("Interne Notizen", blank=True)
     shop = models.ForeignKey("shops.Shop", verbose_name="Filiale", null=True, blank=True, on_delete=models.SET_NULL)
     assignee = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="Techniker", null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets"
@@ -392,8 +416,7 @@ class RepairTicket(models.Model):
 
     @property
     def number(self) -> str:
-        c = self.code or "------"
-        return f"TT-{c[:3]}-{c[3:]}"
+        return ticket_number(self.code)
 
     @property
     def device_label(self) -> str:
@@ -402,6 +425,15 @@ class RepairTicket(models.Model):
     @property
     def phone_digits(self) -> str:
         return Request.phone_digits.fget(self)
+
+    def arrival_label(self) -> str:
+        """'jetzt gleich' or 'Do 10.12., 15:00 Uhr' for the board and the order page."""
+        if not self.arrival_at:
+            return ""
+        if abs((self.arrival_at - self.created_at).total_seconds()) < 600:
+            return "jetzt gleich"
+        at = timezone.localtime(self.arrival_at)
+        return f"{['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][at.weekday()]} {at:%d.%m.}, {at:%H:%M} Uhr"
 
     def visible(self) -> bool:
         """The status page shows a ticket until 30 days after pickup."""
@@ -417,6 +449,8 @@ class RepairTicket(models.Model):
             old = RepairTicket.objects.filter(pk=self.pk).values_list("status", flat=True).first()
         if old is not None and old != self.status:
             self.status_changed_at = timezone.now()
+        if self.status != self.Status.PREBOOKED and self.source == self.Source.ONLINE and not self.confirmed_at:
+            self.confirmed_at = timezone.now()
         super().save(*args, **kwargs)
         if old != self.status:
             TicketEvent.objects.create(ticket=self, status=self.status, user=getattr(self, "_changed_by", None))
@@ -436,6 +470,86 @@ class TicketEvent(models.Model):
 
     def __str__(self):
         return f"{self.get_status_display()} · {timezone.localtime(self.at):%d.%m.%Y %H:%M}"
+
+
+class TicketNote(models.Model):
+    """Internal note on an order, with who wrote it and when (owner, 9 Dec 2026: several notes instead of one field)."""
+    ticket = models.ForeignKey(RepairTicket, on_delete=models.CASCADE, related_name="notes_list")
+    text = models.TextField("Notiz")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Von", null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="+", editable=False)
+    created_at = models.DateTimeField("Zeit", default=timezone.now, editable=False)
+
+    class Meta:
+        verbose_name = "Notiz"
+        verbose_name_plural = "Interne Notizen (sieht nur das Team)"
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"{timezone.localtime(self.created_at):%d.%m.%Y %H:%M} · {self.text[:40]}"
+
+
+# ---------- Invoices (owner, call of 9 Dec 2026: "Rechnung als PDF direkt aus dem Auftrag") ----------
+# Numbers count up without gaps per year (RE-2026-0001), as § 14 UStG requires. An invoice is never edited or deleted:
+# a mistake is corrected with a cancellation invoice (Storno) and a new invoice. The PDF is stored privately, outside the
+# public media folder, and handed out by the admin only.
+
+def invoice_upload(instance, filename):
+    return f"invoices/{instance.issued_at:%Y}/{instance.number}.pdf"
+
+
+class Invoice(models.Model):
+    class Payment(models.TextChoices):
+        CASH = "cash", "Bar"
+        CARD = "card", "EC- oder Kreditkarte"
+        TRANSFER = "transfer", "Überweisung"
+
+    number = models.CharField("Rechnungsnummer", max_length=20, unique=True, editable=False)
+    ticket = models.ForeignKey(RepairTicket, verbose_name="Auftrag", null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="invoices")
+    cancels = models.OneToOneField("self", verbose_name="Storniert Rechnung", null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name="cancelled_by", editable=False)
+    issued_at = models.DateTimeField("Rechnungsdatum", default=timezone.now, editable=False)
+    service_date = models.DateField("Leistungsdatum")
+    customer_name = models.CharField("Kunde", max_length=160)
+    customer_address = models.TextField("Adresse des Kunden", blank=True)
+    lines = models.JSONField("Positionen", default=list, help_text="[{\"text\": …, \"amount\": Bruttobetrag}]")
+    vat_rate = models.DecimalField("MwSt.-Satz (%)", max_digits=4, decimal_places=2)
+    small_business = models.BooleanField("Kleinunternehmer (§ 19 UStG)", default=False)
+    total = models.DecimalField("Gesamt brutto (€)", max_digits=9, decimal_places=2)
+    payment = models.CharField("Bezahlt mit", max_length=10, choices=Payment.choices, default=Payment.CASH)
+    pdf = models.FileField("PDF", upload_to=invoice_upload, storage=_private_storage, blank=True, editable=False)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="Erstellt von", null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+", editable=False)
+
+    class Meta:
+        verbose_name = "Rechnung"
+        verbose_name_plural = "Rechnungen"
+        ordering = ["-issued_at", "-id"]
+
+    def __str__(self):
+        return f"{self.number} · {self.customer_name}"
+
+    @property
+    def is_cancellation(self) -> bool:
+        return self.cancels_id is not None
+
+    def amounts(self):
+        """(net, vat, gross) for the whole invoice; prices are gross (incl. VAT) as on the website."""
+        from decimal import ROUND_HALF_UP, Decimal
+
+        gross = Decimal(self.total)
+        if self.small_business or not self.vat_rate:
+            return gross, Decimal("0.00"), gross
+        net = (gross * Decimal(100) / (Decimal(100) + Decimal(self.vat_rate))).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        return net, gross - net, gross
+
+    @staticmethod
+    def next_number(year: int) -> str:
+        prefix = f"RE-{year}-"
+        last = Invoice.objects.filter(number__startswith=prefix).order_by("-number").values_list("number", flat=True).first()
+        n = int(last.rsplit("-", 1)[1]) + 1 if last else 1
+        return f"{prefix}{n:04d}"
 
 
 from django.db.models.signals import post_delete  # noqa: E402

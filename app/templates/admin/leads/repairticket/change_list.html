@@ -1,0 +1,8 @@
+{% extends "admin/change_list.html" %}{% comment %}
+Orders by status in one tap (owner, call of 9 Dec 2026: an easier status filter). The chips use the start page's colours.
+{% endcomment %}
+{% block search %}{{ block.super }}
+{% if tt_chips %}<nav class="tt-chips" aria-label="Nach Status filtern">
+  {% for c in tt_chips %}<a href="{{ c.url }}" class="tt-chip{% if c.v %} tt-s-{{ c.v }}{% endif %}{% if c.on %} on{% endif %}"{% if c.on %} aria-current="page"{% endif %}>{% if c.v and c.v != "offen" %}<span class="tt-dot" aria-hidden="true"></span>{% endif %}{{ c.label }} <span class="tt-chip-n">{{ c.n }}</span></a>{% endfor %}
+</nav>{% endif %}
+{% endblock %}

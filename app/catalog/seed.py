@@ -104,7 +104,8 @@ def seed_catalog(reset_prices: bool = False, from_prototype: bool = False, log=p
     stats["categories"] = len(cats)
 
     # Repair types, per-category names
-    fixed, frm, K = set(d["FIXED"]), set(d["FROM"]), d["K"]
+    # only the mainboard keeps an "ab" price (owner, call of 9 Dec 2026); the prototype also has the SSD upgrade
+    fixed, frm, K = set(d["FIXED"]), set(d["FROM"]) & {"mainboard"}, d["K"]
     icon_of = d.get("ICON_OF") or {"cport": "port", "tmr": "drift"}
     reps = {}
     fresh = not RepairOption.objects.exists()

@@ -222,6 +222,7 @@ CELERY_BEAT_SCHEDULE = {
     "daily-summary": {"task": "leads.tasks.send_daily_summary", "schedule": crontab(hour=20, minute=45)},
     "retry-sheets": {"task": "leads.tasks.retry_unsynced", "schedule": crontab(minute="*/10")},
     "retention": {"task": "core.tasks.apply_retention", "schedule": crontab(hour=3, minute=30)},
+    "prebookings": {"task": "core.tasks.purge_prebookings", "schedule": crontab(minute=7)},
 }
 
 # ---------- Integrations ----------

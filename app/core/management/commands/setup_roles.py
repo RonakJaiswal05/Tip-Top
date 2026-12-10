@@ -13,6 +13,10 @@ EXTRA = {
     ("axes", "accesslog"): {"view": ["Owner"]},
     ("otp_totp", "totpdevice"): {"view": ["Owner"], "delete": ["Owner"]},
     ("otp_static", "staticdevice"): {"view": ["Owner"], "delete": ["Owner"]},
+    # inlines on the order page: status history (read only) and the team's notes (9 Dec 2026)
+    ("leads", "ticketevent"): {"view": ["Owner", "Manager", "Front desk", "Technician"]},
+    ("leads", "ticketnote"): {"view": ["Owner", "Manager", "Front desk", "Technician"], "add": ["Owner", "Manager", "Front desk", "Technician"],
+                              "change": ["Owner", "Manager", "Front desk", "Technician"], "delete": ["Owner"]},
 }
 CUSTOM = {("leads", "complete_purchasecontract"): ["Owner", "Manager", "Front desk"]}
 

@@ -3,45 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<title>{{ t.number }} · {% if lang == "en" %}Repair receipt{% else %}Abholschein{% endif %}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t.number }} · {% if mode == "sticker" %}Gerät-Aufkleber{% elif lang == "en" %}Repair receipt{% else %}Abholschein{% endif %}</title>
+{% comment %}
+Receipt for the customer and sticker for the device (owner, call of 9 Dec 2026: "kleiner als A4, für einen kleinen Drucker",
+plus a sticker with the same number on the device). Made for a label printer with 62 mm wide paper (Brother QL-800 or
+QL-820NWB, roll DK-22205): the receipt is 62 × 100 mm, the sticker 62 × 29 mm. "?format=a6" prints the receipt on A6 for
+a normal printer. Black on white only, so it prints sharp on a thermal printer.
+{% endcomment %}
 <style>
   @font-face{font-family:Archivo;src:url("{% static 'site/fonts/archivo-latin.woff2' %}") format("woff2");font-weight:100 900;font-stretch:62% 125%}
   *{box-sizing:border-box}
-  body{margin:0;font:15px/1.45 Archivo,system-ui,sans-serif;color:#12141C;background:#F1F3F6}
-  .slip{width:105mm;min-height:148mm;margin:24px auto;padding:9mm 8mm;background:#fff;border-radius:6px}
-  .logo{display:block;height:40px;width:auto;margin-bottom:6mm}
-  h1{margin:0;font-size:13px;font-weight:600;color:#5A606E}
-  .nr{margin:2px 0 5mm;font-size:30px;font-weight:800;font-stretch:112%;letter-spacing:.02em}
-  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 6mm}
-  dt{color:#5A606E}dd{margin:0;font-weight:600}
-  .qr{display:grid;grid-template-columns:30mm 1fr;gap:5mm;align-items:center;padding:4mm;border:1.5px solid #12141C;border-radius:8px}
-  .qr svg{width:30mm;height:30mm;display:block}
-  .qr p{margin:0;font-size:13px}
-  .qr b{display:block;font-size:14px;margin-bottom:2px}
-  .shop{margin-top:6mm;font-size:12.5px;color:#3A3F4B}
-  .bar{max-width:105mm;margin:0 auto;display:flex;gap:10px}
+  body{margin:0;font:12px/1.35 Archivo,system-ui,sans-serif;color:#000;background:#F1F3F6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:16px;font:14px/1.4 Archivo,system-ui,sans-serif;color:#12141C}
   .bar button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:999px;background:#12141C;color:#fff;cursor:pointer}
-  @media print{body{background:#fff}.bar{display:none}.slip{margin:0;border-radius:0}@page{size:A6;margin:0}}
+  .bar a{color:#3048F0;font-weight:600}
+  .bar small{flex-basis:100%;text-align:center;color:#5A606E}
+  .page{margin:0 auto 24px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+  .logo{display:block;width:auto;filter:grayscale(1) contrast(1.6) brightness(.7)}
+  .nr{font-weight:800;font-stretch:112%;letter-spacing:.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .lbl{font-size:9.5px;font-weight:600;text-transform:none;color:#000}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:0}
+  dt{font-weight:400}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+  .qr svg{display:block;width:100%;height:auto}
+
+  /* receipt, 62 mm label roll */
+  .slip.w62{width:62mm;min-height:100mm;padding:4mm 3.5mm}
+  .slip.w62 .logo{height:9mm;margin:0 auto 2.5mm}
+  .slip.w62 .lbl{text-align:center}
+  .slip.w62 .nr{font-size:30px;text-align:center;margin:1mm 0 3mm}
+  .slip.w62 dl{font-size:11px;padding:2mm 0;border-top:1px solid #000;border-bottom:1px solid #000}
+  .slip.w62 .qr{display:grid;grid-template-columns:22mm 1fr;gap:2.5mm;align-items:center;margin-top:3mm}
+  .slip.w62 .qr p{margin:0;font-size:10px}
+  .slip.w62 .qr b{display:block;font-size:11px}
+  .slip.w62 .shop{margin:3mm 0 0;font-size:9.5px;text-align:center}
+
+  /* receipt, A6 */
+  .slip.a6{width:105mm;min-height:148mm;padding:9mm 8mm;font-size:14px}
+  .slip.a6 .logo{height:12mm;margin-bottom:5mm}
+  .slip.a6 .nr{font-size:40px;margin:1mm 0 5mm}
+  .slip.a6 dl{gap:4px 12px;margin-bottom:6mm}
+  .slip.a6 .qr{display:grid;grid-template-columns:30mm 1fr;gap:5mm;align-items:center;padding:4mm;border:1.5px solid #000;border-radius:8px}
+  .slip.a6 .qr p{margin:0;font-size:13px}
+  .slip.a6 .qr b{display:block;font-size:14px;margin-bottom:2px}
+  .slip.a6 .shop{margin-top:6mm;font-size:12px}
+
+  /* device sticker, 62 x 29 mm */
+  .sticker{width:62mm;height:29mm;padding:2mm 2.5mm;display:grid;grid-template-columns:22mm 1fr;gap:2.5mm;align-items:center;overflow:hidden}
+  .sticker .nr{font-size:25px;margin:0 0 1mm}
+  .sticker .dev{font-size:10.5px;font-weight:700;line-height:1.2;max-height:2.4em;overflow:hidden}
+  .sticker .sub{font-size:9px;line-height:1.25;margin-top:.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  @media print{
+    body{background:#fff}
+    .bar{display:none}
+    .page{margin:0;box-shadow:none}
+    {% if mode == "sticker" %}@page{size:62mm 29mm;margin:0}{% elif fmt == "a6" %}@page{size:A6;margin:0}{% else %}@page{size:62mm 100mm;margin:0}{% endif %}
+  }
 </style>
 </head>
 <body>
-<div class="bar"><button type="button" onclick="window.print()">{% if lang == "en" %}Print{% else %}Drucken{% endif %}</button></div>
-<main class="slip">
+<div class="bar">
+  <button type="button" onclick="window.print()">{% if lang == "en" and mode != "sticker" %}Print{% else %}Drucken{% endif %}</button>
+  {% if mode == "sticker" %}<a href="{{ slip_url }}">Abholschein</a>{% else %}<a href="{{ sticker_url }}">Gerät-Aufkleber</a>
+  {% if fmt == "a6" %}<a href="?">Etikettendrucker (62 mm)</a>{% else %}<a href="?format=a6">Normaler Drucker (A6)</a>{% endif %}{% endif %}
+  <small>{% if mode == "sticker" %}Etikett 62 × 29 mm, z. B. Brother QL-800 mit Rolle DK-22205 oder DK-11209.{% elif fmt == "a6" %}A6-Papier oder A4, dann auf ein Viertel zuschneiden.{% else %}Etikettendrucker mit 62-mm-Rolle, z. B. Brother QL-800 mit Rolle DK-22205. Im Druckdialog „Ränder: Keine“ wählen.{% endif %}</small>
+</div>
+
+{% if mode == "sticker" %}
+<main class="page sticker">
+  <div class="qr">{{ qr }}</div>
+  <div>
+    <div class="nr">{{ t.number }}</div>
+    <div class="dev">{{ t.device_label|default:t.repair }}</div>
+    <div class="sub">{% if t.name %}{{ t.name }} · {% endif %}{{ created|date:"d.m.y" }}</div>
+    <div class="sub">{{ t.repair }}</div>
+  </div>
+</main>
+{% else %}
+<main class="page slip {% if fmt == 'a6' %}a6{% else %}w62{% endif %}">
   <img class="logo" src="{% static 'site/img/logo-tiptop.webp' %}" alt="TipTop" width="127" height="40">
-  <h1>{% if lang == "en" %}Repair ticket{% else %}Reparaturauftrag{% endif %}</h1>
-  <p class="nr">{{ t.number }}</p>
+  <div class="lbl">{% if lang == "en" %}Repair ticket number{% else %}Auftragsnummer{% endif %}</div>
+  <div class="nr">{{ t.number }}</div>
   <dl>
     <dt>{% if lang == "en" %}Received{% else %}Angenommen{% endif %}</dt><dd>{{ created|date:"d.m.Y, H:i" }}</dd>
     {% if t.device_label %}<dt>{% if lang == "en" %}Device{% else %}Gerät{% endif %}</dt><dd>{{ t.device_label }}</dd>{% endif %}
     <dt>{% if lang == "en" %}Repair{% else %}Reparatur{% endif %}</dt><dd>{{ t.repair }}</dd>
-    {% if t.price is not None %}<dt>{% if lang == "en" %}Agreed price{% else %}Vereinbarter Preis{% endif %}</dt><dd>{{ t.price|eur:lang }}</dd>{% endif %}
-    {% if t.name %}<dt>{% if lang == "en" %}Name{% else %}Name{% endif %}</dt><dd>{{ t.name }}</dd>{% endif %}
+    {% if t.price is not None %}<dt>{% if lang == "en" %}Price{% else %}Preis{% endif %}</dt><dd>{{ t.price|eur:lang }}</dd>{% endif %}
+    {% if t.name %}<dt>Name</dt><dd>{{ t.name }}</dd>{% endif %}
   </dl>
   <div class="qr">
     {{ qr }}
     <p>{% if lang == "en" %}<b>Check the status online</b>Scan the code, or enter the number on {{ page }}{% else %}<b>Status online ansehen</b>Code scannen oder die Nummer auf {{ page }} eingeben.{% endif %}</p>
   </div>
-  <p class="shop">{{ S.business_name }}{% if shop %} · {{ shop.street }}, {{ shop.postal_code }} {{ shop.city }}{% endif %}<br>{{ S.phone_display }} · WhatsApp {{ S.phone_display }}</p>
+  <p class="shop">{{ S.business_name }}{% if shop %}<br>{{ shop.street }}, {{ shop.postal_code }} {{ shop.city }}{% endif %}<br>{% if lang == "en" %}Phone and WhatsApp{% else %}Telefon und WhatsApp{% endif %} {{ S.phone_display }}<br>{% if lang == "en" %}Please bring this receipt when you pick up.{% else %}Bitte bring diesen Abholschein zur Abholung mit.{% endif %}</p>
 </main>
+{% endif %}
 </body>
 </html>

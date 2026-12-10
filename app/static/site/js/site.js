@@ -182,13 +182,11 @@ function isFrom(m, key) {
   if (!m.custom && CAT.prices[m.id] && key in CAT.prices[m.id]) return (CAT.from[m.id] || []).includes(key);
   const r = CAT.rep[key]; return !!(r && r.from);
 }
-function priceLabel(m, key) {
-  if (tiersOf(m, key).length > 1) {
-    const p = price(m, key, "p"), o = price(m, key, "o");
-    if (p == null && o == null) return t("on_request");
-    return t("from") + " " + fmt(Math.min(p == null ? Infinity : p, o == null ? Infinity : o));
-  }
-  const v = price(m, key);
+// Display Premium and Display Original are two cards with their own fixed price (owner, call of 9 Dec 2026); only the
+// mainboard repair keeps an "ab" price.
+const tierLbl = tr => t(tr === "o" ? "tier_o_n" : "tier_p_n");
+function priceLabel(m, key, tier) {
+  const v = price(m, key, tier);
   if (v == null) return t("on_request");
   return (isFrom(m, key) ? t("from") + " " : "") + fmt(v);
 }
@@ -344,14 +342,14 @@ function devTiles(attr) {
 const repData = (m, sel) => sel.map(s => { const v = price(m, s.key, s.tier); return { key:s.key, tier:tierOf(m, s.key, s.tier) || "", name:svName(s.key, m.cat), price:v, from:isFrom(m, s.key) }; });
 
 /* ===== Repair builder (price calculator) ===== */
-const B = { step:1, cat:null, model:null, brand:"all", q:"", sel:[], pending:[], showAll:false, other:false, act:null, name:"", phone:"", done:null, hoverKey:null, lastFocus:null };
+const B = { step:1, cat:null, model:null, brand:"all", q:"", sel:[], pending:[], showAll:false, other:false, act:null, name:"", phone:"", email:"", notes:"", when:"", done:null, booked:null, hoverKey:null, lastFocus:null };
 const HASH = lang === "de" ? "rechner" : "calculator";
 const topOf = cat => (CAT && CAT.top[cat]) || [];
 
 async function openBuilder(opts = {}) {
   const lastFocus = document.activeElement;
   if (!CAT) { try { await loadCatalog(); } catch (e) { toast(t("err_send")); return; } }
-  Object.assign(B, { step:1, cat:null, model:null, brand:"all", q:"", sel:[], pending:[], showAll:false, other:false, act:null, done:null, hoverKey:null }, opts);
+  Object.assign(B, { step:1, cat:null, model:null, brand:"all", q:"", sel:[], pending:[], showAll:false, other:false, act:null, done:null, booked:null, hoverKey:null }, opts);
   if (B.model) B.cat = B.model.cat;
   if (!opts.step) B.step = B.model ? (B.sel.length ? 4 : 3) : B.cat ? 2 : 1;
   B.lastFocus = lastFocus;
@@ -367,15 +365,15 @@ function closeBuilder() {
 function goB(step, dir = "f") { B.step = step; B.act = null; renderB(dir); }
 function sideImgId() {
   const ri = k => repImg(B.cat, k, B.model ? B.model.brand : "");
-  if (B.hoverKey && ri(B.hoverKey)) return ri(B.hoverKey);
-  const k = B.sel.map(s => s.key).reverse().find(x => ri(x));
-  if (k) return ri(k);
-  if (B.hoverKey && CAT_IMG[B.hoverKey]) return CAT_IMG[B.hoverKey];
   // the model's own picture, else its brand's for this device type (client, 6 Dec 2026), else the device type's
-  const own = B.model && [B.model.slug, B.model.bs + "-" + B.cat].find(k => IMG[k]);
-  if (own) return own;
-  if (B.cat) return CAT_IMG[B.cat];
-  return "hero";
+  const base = () => (B.model && [B.model.slug, B.model.bs + "-" + B.cat].find(k => IMG[k])) || (B.cat ? CAT_IMG[B.cat] : "hero");
+  const isRep = k => !!(CAT && CAT.rep[k]);
+  if (B.hoverKey && !isRep(B.hoverKey) && CAT_IMG[B.hoverKey]) return CAT_IMG[B.hoverKey];
+  // a repair without its own photo shows the device, never another repair's photo (call of 9 Dec 2026: camera glass
+  // and Face ID showed the display photo)
+  if (B.hoverKey) return ri(B.hoverKey) || base();
+  const last = B.sel[B.sel.length - 1];
+  return (last && ri(last.key)) || base();
 }
 function renderSide() {
   const id = sideImgId(), side = $("bldSide");
@@ -383,7 +381,7 @@ function renderSide() {
   if (!cur || cur.dataset.img !== id) { side.innerHTML = ph(id, "notag") + `<div class="side-sum" id="sideSum"></div>`; }
   const m = B.model, tt = m && B.sel.length ? totalOf(m, B.sel) : null;
   $("sideSum").innerHTML = `<small>${esc(B.cat ? t("cat_" + B.cat) : t("steps")[0])}</small><h3>${esc(m ? fullName(m) : B.cat ? t("m_title") : t("side_empty"))}</h3>
-    ${B.sel.length ? `<div class="side-tags">${B.sel.map(s => `<span>${esc(svName(s.key, B.cat))}</span>`).join("")}</div>` : ""}
+    ${B.sel.length ? `<div class="side-tags">${B.sel.map(s => `<span>${esc(selName(s))}</span>`).join("")}</div>` : ""}
     ${tt ? `<div class="side-price">${esc(tt.text)}</div>` : ""}`;
   const mini = $("bldMini");
   mini.innerHTML = `${ph(id, "notag")}<span>${esc(m ? fullName(m) : B.cat ? t("cat_" + B.cat) : t("side_empty"))}</span>${tt ? `<b>${esc(tt.text)}</b>` : ""}`;
@@ -427,20 +425,25 @@ function vModel() {
 }
 function vRepair() {
   // big cards in the model's own order (display, battery, charging port, diagnosis first since 6 Dec 2026)
-  const m = B.model, all = servicesFor(m), big = topOf(m.cat), top = all.filter(k => big.includes(k)).slice(0, 6);
-  const rest = all.filter(k => !top.includes(k));
-  const on = k => B.sel.some(s => s.key === k);
-  const card = k => { const im = repImg(m.cat, k, m.brand);
-    return `<button type="button" class="rc" data-b="rep" data-v="${k}" data-hk="${k}" aria-pressed="${on(k)}"><span class="rc-m">${im ? ph(im) : `<span class="icon-tile">${ic((CAT.rep[k] && CAT.rep[k].icon) || k, 1.4)}</span>`}<span class="tick" aria-hidden="true">${ic("check", 2.8)}</span></span><b>${esc(svName(k, m.cat))}</b><small>${esc(priceLabel(m, k))}</small></button>`; };
+  // a repair with two parts (the display) is two cards, Premium and Original, each with its own fixed price (9 Dec 2026)
+  const m = B.model, all = servicesFor(m), big = topOf(m.cat);
+  const ents = all.flatMap(k => { const ts = tiersOf(m, k); return ts.length ? ts.map(tr => ({ k, tr })) : [{ k, tr:"" }]; });
+  const top = ents.filter(e => big.includes(e.k)).slice(0, 6), rest = ents.filter(e => !top.includes(e));
+  const on = e => B.sel.some(s => s.key === e.k && (!e.tr || tierOf(m, s.key, s.tier) === e.tr));
+  const nm = e => svName(e.k, m.cat) + (e.tr ? " " + tierLbl(e.tr) : "");
+  const attrs = e => `data-b="rep" data-v="${e.k}"${e.tr ? ` data-t="${e.tr}"` : ""} data-hk="${e.k}" aria-pressed="${on(e)}"`;
+  const card = e => { const im = repImg(m.cat, e.k, m.brand);
+    return `<button type="button" class="rc" ${attrs(e)}><span class="rc-m">${im ? ph(im) : `<span class="icon-tile">${ic((CAT.rep[e.k] && CAT.rep[e.k].icon) || e.k, 1.4)}</span>`}<span class="tick" aria-hidden="true">${ic("check", 2.8)}</span>${e.tr ? `<span class="rc-tier">${esc(tierLbl(e.tr))}</span>` : ""}</span><b>${esc(nm(e))}</b><small>${esc(priceLabel(m, e.k, e.tr))}</small></button>`; };
   const restHtml = rest.length ? (B.showAll
-      ? `<div class="rlist">${rest.map(k => `<button type="button" data-b="rep" data-v="${k}" data-hk="${k}" aria-pressed="${on(k)}"><span><i class="cb" aria-hidden="true">${ic("check", 2.8)}</i>${esc(svName(k, m.cat))}</span><span>${esc(priceLabel(m, k))}</span></button>`).join("")}</div><p class="morebtn"><button type="button" class="lk" data-b="all">${esc(t("fewer"))}</button></p>`
+      ? `<div class="rlist">${rest.map(e => `<button type="button" ${attrs(e)}><span><i class="cb" aria-hidden="true">${ic("check", 2.8)}</i>${esc(nm(e))}</span><span>${esc(priceLabel(m, e.k, e.tr))}</span></button>`).join("")}</div><p class="morebtn"><button type="button" class="lk" data-b="all">${esc(t("fewer"))}</button></p>`
       : `<p class="morebtn"><button type="button" class="lk" data-b="all">${esc(t("all_rep", { n:all.length }))}</button></p>`) : "";
   const dg = price(m, "diagnosis");
   return `<h2 class="bt">${esc(t("r_title"))}</h2><p class="bs">${esc(fullName(m))} · ${esc(t("r_multi"))}</p>
     <div class="rgrid" style="--tc:var(--t-${m.cat});--cc:var(--c-${m.cat})">${top.map(card).join("")}</div>${restHtml}
-    ${CAT.rep.diagnosis && !all.includes("diagnosis") && !(m.no || []).includes("diagnosis") ? `<button type="button" class="unsure" data-b="rep" data-v="diagnosis" data-hk="diagnosis" aria-pressed="${on("diagnosis")}"><span><b>${esc(t("unsure_t"))}</b><small>${esc(t("unsure_s", { p:dg == null ? t("on_request") : fmt(dg) }))}</small></span>${ic("diagnosis")}</button>` : ""}`;
+    ${CAT.rep.diagnosis && !all.includes("diagnosis") && !(m.no || []).includes("diagnosis") ? `<button type="button" class="unsure" data-b="rep" data-v="diagnosis" data-hk="diagnosis" aria-pressed="${on({ k:"diagnosis", tr:"" })}"><span><b>${esc(t("unsure_t"))}</b><small>${esc(t("unsure_s", { p:dg == null ? t("on_request") : fmt(dg) }))}</small></span>${ic("diagnosis")}</button>` : ""}`;
 }
 const tierName = (s, m = B.model) => { const tr = tierOf(m, s.key, s.tier); return tr ? " (" + t(tr === "o" ? "tier_o" : "tier_p") + ")" : ""; };
+const selName = (s, m = B.model) => { const tr = m && tierOf(m, s.key, s.tier); return svName(s.key, B.cat) + (tr ? " " + tierLbl(tr) : ""); };
 function bRepText() { return B.sel.map(s => svName(s.key, B.cat) + tierName(s)).join(", "); }
 function waMsg(m) {
   const tt = totalOf(m, B.sel);
@@ -452,7 +455,8 @@ function vPrice() {
   const one = disp && tiersOf(m, disp.key).length === 1 ? tierOf(m, disp.key, disp.tier) : "";
   const tier = one ? `<div class="tierbox"><p><b>${esc(t(one === "o" ? "tier_o" : "tier_p"))}:</b> ${esc(t(one === "o" ? "tier_o_s" : "tier_p_s"))}</p></div>` : disp ? `<div class="tierbox"><div class="seg" role="group"><button type="button" data-b="tier" data-v="p" aria-pressed="${disp.tier !== "o"}">${esc(t("tier_p"))}</button><button type="button" data-b="tier" data-v="o" aria-pressed="${disp.tier === "o"}">${esc(t("tier_o"))}</button></div><p>${esc(t(disp.tier === "o" ? "tier_o_s" : "tier_p_s"))}</p></div>` : "";
   const cb = B.act === "cb" ? `<form class="sub" id="cbForm" novalidate><div class="two"><div><label class="lab-l" for="cbName">${esc(t("name_l"))}</label><input class="inp" id="cbName" autocomplete="name" value="${esc(B.name)}"></div><div><label class="lab-l" for="cbPhone">${esc(t("phone_l"))}</label><input class="inp" id="cbPhone" type="tel" autocomplete="tel" value="${esc(B.phone)}"></div></div><div class="hp" aria-hidden="true"><label for="cbWeb">Website</label><input id="cbWeb" name="website" tabindex="-1" autocomplete="off"></div><p class="err" id="cbErr" role="alert"></p><p class="fine">${fine("fine_cb")}</p><button type="submit" class="btn" style="justify-self:start">${esc(t("cb_send"))}</button></form>` : "";
-  const wi = B.act === "wi" ? `<div class="sub">${(D.shops || []).map(sh => `<div class="mshop"><div><b>${esc(sh.area)}</b><small>${esc(sh.street)}, ${esc(openStatus(sh.key).text)}</small></div><a class="lk" href="${esc(sh.maps)}" target="_blank" rel="noopener">${esc(t("directions"))}</a></div>`).join("")}</div>` : "";
+  const sh = (D.shops || [])[0];
+  const wb = B.act === "wb" ? wbForm() : "";
   const page = !m.custom && URLS.models ? `<p style="margin-top:10px"><a class="lk" href="${URLS.models}${m.slug}/">${esc(t("all_models"))}: ${esc(fullName(m))}</a></p>` : "";
   return `<h2 class="bt">${esc(t("p_title"))}</h2><p class="bs">${esc(fullName(m))}</p>
     <div class="lines">${lines}</div>
@@ -462,12 +466,58 @@ function vPrice() {
     <p class="vat">${esc(t("vat"))}${tt.extra ? " " + esc(t("plus_req")) : ""}</p>
     <div class="opts">
       <a class="opt wa" href="${waLink(waMsg(m))}" target="_blank" rel="noopener" data-b="wa">${ic("wa", 1.9)}<span><b>${esc(t("wa_b"))}</b><small>${esc(t("wa_s"))}</small></span></a>
+      ${sh ? `<a class="opt" href="tel:${esc(sh.tel)}">${ic("call")}<span><b>${esc(t("call_b"))}</b><small>${esc(sh.telTxt)}</small></span></a>` : ""}
+      <button type="button" class="opt" data-b="wb" aria-expanded="${B.act === "wb"}">${ic("clock")}<span><b>${esc(t("wb_b"))}</b><small>${esc(t("wb_s"))}</small></span></button>${wb}
+      ${sh ? `<a class="opt" href="${esc(sh.route || sh.maps)}" target="_blank" rel="noopener">${ic("store")}<span><b>${esc(t("route_b"))}</b><small>${esc(sh.street)} · ${esc(openStatus(sh.key).text)}</small></span></a>` : ""}
       <button type="button" class="opt" data-b="cb" aria-expanded="${B.act === "cb"}">${ic("call")}<span><b>${esc(t("cb_b"))}</b><small>${esc(t("cb_s"))}</small></span></button>${cb}
-      <button type="button" class="opt" data-b="wi" aria-expanded="${B.act === "wi"}">${ic("store")}<span><b>${esc(t("wi_b"))}</b><small>${esc(t("wi_s"))}</small></span></button>${wi}
     </div>
     <p class="fine bfine">${fine("fine_wa")}</p>${page}`;
 }
+// Walk-in booking (owner, call of 9 Dec 2026): name, phone, optional email, when they come, an optional note. The order
+// appears in the admin as "Online angemeldet"; the customer gets the order number at once.
+function wbSlots() {
+  const sh = (D.shops || [])[0], out = [];
+  if (!sh) return out;
+  const now = Date.now(), iv = OPEN[sh.key] || [], st = openStatus(sh.key);
+  if (st.open) out.push({ v:"now", l:t("wb_now"), s:t("wb_now").toLowerCase() });
+  const step = 18e5, n0 = bParts(now).ymd, n1 = bParts(now + 864e5).ymd;
+  const days = new Set();
+  for (const [a, b] of iv) {
+    let x = Math.max(a, Math.ceil((now + 9e5) / step) * step); // from 15 minutes ahead, on the half hour
+    for (; x <= b - step && out.length < 60; x += step) {
+      const p = bParts(x); days.add(p.ymd); if (days.size > 3) break;
+      const d = p.ymd === n0 ? t("today") : p.ymd === n1 ? t("tomorrow") : t("days")[p.wd];
+      out.push({ v:`${p.ymd.slice(0, 4)}-${p.ymd.slice(4, 6)}-${p.ymd.slice(6)}T${String(p.h).padStart(2, "0")}:${String(p.m).padStart(2, "0")}`,
+                 l:t("wb_at", { d:d.charAt(0).toUpperCase() + d.slice(1), t:hm(p.h, p.m) }), s:t("wb_at", { d, t:hm(p.h, p.m) }) });
+    }
+    if (days.size > 3) break;
+  }
+  return out;
+}
+function wbForm() {
+  const slots = wbSlots();
+  if (!slots.length) return `<div class="sub"><p class="bs">${esc(t("wb_closed"))}</p></div>`;
+  const opt = slots.map(o => `<option value="${esc(o.v)}"${B.when === o.v ? " selected" : ""}>${esc(o.l)}</option>`).join("");
+  return `<form class="sub" id="wbForm" novalidate>
+    <div class="two"><div><label class="lab-l" for="wbName">${esc(t("name_l"))}</label><input class="inp" id="wbName" autocomplete="name" value="${esc(B.name)}"></div>
+    <div><label class="lab-l" for="wbPhone">${esc(t("phone_l"))}</label><input class="inp" id="wbPhone" type="tel" autocomplete="tel" value="${esc(B.phone)}"></div></div>
+    <div class="two"><div><label class="lab-l" for="wbWhen">${esc(t("wb_when"))}</label><select class="inp" id="wbWhen">${opt}</select></div>
+    <div><label class="lab-l" for="wbEmail">${esc(t("wb_email"))}</label><input class="inp" id="wbEmail" type="email" autocomplete="email" value="${esc(B.email || "")}"></div></div>
+    <div><label class="lab-l" for="wbNotes">${esc(t("wb_notes"))}</label><textarea class="inp" id="wbNotes" rows="2" maxlength="1000" placeholder="${esc(t("wb_notes_ph"))}">${esc(B.notes || "")}</textarea></div>
+    <div class="hp" aria-hidden="true"><label for="wbWeb">Website</label><input id="wbWeb" name="website" tabindex="-1" autocomplete="off"></div>
+    <p class="err" id="wbErr" role="alert"></p><p class="fine">${fine("fine_wb")}</p>
+    <button type="submit" class="btn" style="justify-self:start">${esc(t("wb_send"))}</button></form>`;
+}
 function vDone() {
+  if (B.booked) {
+    const sh = (D.shops || [])[0], k = B.booked;
+    return `<div class="ok wb-ok"><span class="ck">${ic("check", 2.4)}</span><h2 class="bt">${esc(t("wb_done_t"))}</h2>
+      <p class="wb-nr"><small>${esc(t("wb_done_nr"))}</small><b>${esc(k.nr)}</b></p>
+      <p class="bs">${esc(t("wb_done_p", { w:k.when }))}</p><p class="fine">${esc(t("wb_done_keep"))}</p>
+      <div class="wb-acts">${sh ? `<a class="btn" href="${esc(sh.route || sh.maps)}" target="_blank" rel="noopener">${ic("store")}${esc(t("route_b"))}</a>` : ""}
+      <a class="btn line" href="${esc(k.url)}">${esc(t("wb_status"))}</a></div>
+      <p style="margin-top:14px"><button type="button" class="lk" data-b="restart">${esc(t("restart"))}</button></p></div>`;
+  }
   return `<div class="ok"><span class="ck">${ic("check", 2.4)}</span><h2 class="bt">${esc(t("cb_done_t", { n:B.done }))}</h2><p class="bs">${esc(t("cb_done"))}</p><button type="button" class="btn" data-b="restart">${esc(t("restart"))}</button></div>`;
 }
 function renderFoot() {
@@ -476,10 +526,14 @@ function renderFoot() {
   const n = B.sel.length, tt = n ? totalOf(B.model, B.sel) : null;
   f.innerHTML = `<span class="bf-t" aria-live="polite"><b>${esc(n ? t("r_count", { n }) : t("r_none"))}</b>${tt ? `<small>${esc(tt.text)}</small>` : ""}</span><button type="button" class="btn" data-b="next" ${n ? "" : "disabled"}>${esc(t("r_next"))}${ic("right", 2.2)}</button>`;
 }
-function toggleSel(key) {
-  const i = B.sel.findIndex(s => s.key === key);
-  if (i >= 0) B.sel.splice(i, 1); else addSel(key);
-  $("bldBody").querySelectorAll(`[data-b="rep"][data-v="${key}"]`).forEach(x => x.setAttribute("aria-pressed", i < 0));
+function toggleSel(key, tier) {
+  // a tiered repair: tapping its other part switches the part; tapping the chosen part again removes it
+  const i = B.sel.findIndex(s => s.key === key), m = B.model;
+  if (i >= 0 && tier && tierOf(m, key, B.sel[i].tier) !== tier) B.sel[i].tier = tier;
+  else if (i >= 0) B.sel.splice(i, 1);
+  else addSel(key, tier);
+  $("bldBody").querySelectorAll(`[data-b="rep"][data-v="${key}"]`).forEach(x => x.setAttribute("aria-pressed",
+    B.sel.some(s => s.key === key && (!x.dataset.t || tierOf(m, key, s.tier) === x.dataset.t))));
   renderFoot(); renderSide(); writeHash();
 }
 function addSel(key, tier) {
@@ -491,7 +545,7 @@ function chooseModel(m) {
   B.model = m; B.cat = m.cat;
   const valid = servicesFor(m);
   B.sel = B.sel.filter(s => s.key === "diagnosis" || valid.includes(s.key));
-  B.pending.filter(k => k === "diagnosis" || valid.includes(k)).forEach(k => addSel(k));
+  B.pending.map(x => String(x).split(":")).filter(([k]) => k === "diagnosis" || valid.includes(k)).forEach(([k, tr]) => addSel(k, tr || undefined));
   B.pending = [];
   goB(B.sel.length ? 4 : 3);
 }
@@ -542,24 +596,27 @@ $("bld").addEventListener("click", e => {
     case "other": B.other = true; renderB(); { const i = $("bOther"); if (i) i.focus(); } break;
     case "useother": { const i = $("bOther"), n = i && i.value.trim(); if (n) chooseModel(customModel(n)); else if (i) i.focus(); break; }
     case "useq": if (B.q.trim()) chooseModel(customModel(B.q.trim())); break;
-    case "rep": if (B.step === 3) toggleSel(v); else { addSel(v); B.hoverKey = null; goB(4); } break;
+    case "rep": if (B.step === 3) toggleSel(v, b.dataset.t); else { addSel(v, b.dataset.t); B.hoverKey = null; goB(4); } break;
     case "next": if (B.sel.length) { B.hoverKey = null; goB(4); } break;
     case "all": B.showAll = !B.showAll; renderB(); break;
     case "rm": B.sel.splice(+b.dataset.i, 1); B.sel.length ? renderB() : goB(3, "b"); break;
     case "tier": { const d = B.sel.find(s => CAT.rep[s.key] && CAT.rep[s.key].tiers); if (d) d.tier = v; renderB(); break; }
     case "add": goB(3, "b"); break;
     case "cb": B.act = B.act === "cb" ? null : "cb"; renderB(); if (B.act) { const i = $("cbName"); if (i) i.focus(); } break;
-    case "wi": B.act = B.act === "wi" ? null : "wi"; renderB(); break;
+    case "wb": B.act = B.act === "wb" ? null : "wb"; renderB(); if (B.act) { const i = $("wbName"); if (i) i.focus(); } break;
     case "wa": { const m = B.model, tt = totalOf(m, B.sel);
       beacon("whatsapp", { category:m.cat, model_id:m.custom ? null : +m.id, device:fullName(m), repairs:repData(m, B.sel), repairs_text:bRepText(), total:tt.text, total_amount:tt.sum }); break; }
-    case "restart": Object.assign(B, { step:1, cat:null, model:null, sel:[], done:null, act:null }); renderB("b"); break;
+    case "restart": Object.assign(B, { step:1, cat:null, model:null, sel:[], done:null, booked:null, act:null }); renderB("b"); break;
   }
 });
 $("bldBack").addEventListener("click", () => { if (B.step > 1) goB(B.step - 1, "b"); });
 $("bld").addEventListener("input", e => {
   if (e.target.id === "bSearch") { B.q = e.target.value; $("bModels").innerHTML = modelList(); $("bld").querySelectorAll(".brands button").forEach(x => x.setAttribute("aria-pressed", !B.q && x.dataset.v === B.brand)); }
-  if (e.target.id === "cbName") B.name = e.target.value;
-  if (e.target.id === "cbPhone") B.phone = e.target.value;
+  if (e.target.id === "cbName" || e.target.id === "wbName") B.name = e.target.value;
+  if (e.target.id === "cbPhone" || e.target.id === "wbPhone") B.phone = e.target.value;
+  if (e.target.id === "wbEmail") B.email = e.target.value;
+  if (e.target.id === "wbNotes") B.notes = e.target.value;
+  if (e.target.id === "wbWhen") B.when = e.target.value;
 });
 $("bld").addEventListener("keydown", e => {
   if (e.key === "Escape") closeBuilder();
@@ -569,6 +626,28 @@ $("bld").addEventListener("keydown", e => {
     const f = [...$("bldPanel").querySelectorAll("button:not([disabled]),a[href],input,[tabindex]:not([tabindex='-1'])")].filter(x => x.offsetParent !== null);
     if (!f.length) return; const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+$("bld").addEventListener("change", e => { if (e.target.id === "wbWhen") B.when = e.target.value; });
+$("bld").addEventListener("submit", async e => {
+  if (e.target.id !== "wbForm") return; e.preventDefault();
+  const n = B.name.trim(), p = B.phone.trim(), mail = (B.email || "").trim(), err = $("wbErr"), sel = $("wbWhen");
+  if (!n) { err.textContent = t("err_name"); $("wbName").focus(); return; }
+  if (p.replace(/\D/g, "").length < 6) { err.textContent = t("err_phone"); $("wbPhone").focus(); return; }
+  if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { err.textContent = t("err_email"); $("wbEmail").focus(); return; }
+  const when = sel.value, slot = wbSlots().find(o => o.v === when), label = slot ? slot.s : "";
+  const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = t("sending"); err.textContent = "";
+  const m = B.model, tt = totalOf(m, B.sel);
+  try {
+    const j = await send("visit", { name:n, phone:p, email:mail, arrival:when, notes:(B.notes || "").trim(), website:$("wbWeb").value,
+      category:m.cat, model_id:m.custom ? null : +m.id, device:fullName(m), repairs:repData(m, B.sel), repairs_text:bRepText(),
+      total:tt.text, total_amount:tt.sum });
+    B.booked = { nr:j.nr, url:j.status_url, when:label };
+    B.done = n; renderB("f");
+  } catch (er) {
+    const f = er.data && er.data.field;
+    err.textContent = f === "phone" ? t("err_phone") : f === "name" ? t("err_name") : f === "email" ? t("err_email") : f === "arrival" ? t("err_arrival") : sendErr(er);
+    btn.disabled = false; btn.textContent = t("wb_send");
   }
 });
 $("bld").addEventListener("submit", async e => {
@@ -629,7 +708,8 @@ function askRender() {
   if (!ASK.items.length) { askClose(); return; }
   list.innerHTML = ASK.items.map(({ m, keys }, i) => { const k = keys.find(x => servicesFor(m).includes(x)) || "display";
     const kk = servicesFor(m).includes(k) ? k : servicesFor(m)[0];
-    return `<li role="option" id="askO${i}" data-i="${i}" aria-selected="false"><span class="ao-n"><small>${esc(t("cat_" + m.cat))}</small><b>${esc(fullName(m))}</b></span><span class="ao-p">${esc(svName(kk, m.cat))}<b>${esc(priceLabel(m, kk))}</b></span></li>`; }).join("");
+    const tr = tierOf(m, kk);
+    return `<li role="option" id="askO${i}" data-i="${i}" aria-selected="false"><span class="ao-n"><small>${esc(t("cat_" + m.cat))}</small><b>${esc(fullName(m))}</b></span><span class="ao-p">${esc(svName(kk, m.cat) + (tr ? " " + tierLbl(tr) : ""))}<b>${esc(priceLabel(m, kk))}</b></span></li>`; }).join("");
   list.hidden = false; inp.setAttribute("aria-expanded", "true"); inp.removeAttribute("aria-activedescendant");
 }
 function askPick(i) {

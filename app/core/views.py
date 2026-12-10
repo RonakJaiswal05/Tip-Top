@@ -57,13 +57,17 @@ def home(request):
     S = SiteSettings.load()
     cats = [{"key": c, "name": T[f"cat_{c}"], "sub": T[f"cat_{c}_s"]} for c in ("phone", "tablet", "laptop", "console")]
     rail = []
-    for i, k in enumerate(snap["top"].get("phone", [])[:6]):
-        p = min_price(snap, "phone", k)
+    # the display as two cards, Premium and Original (owner, call of 9 Dec 2026); their prices start at the cheapest
+    # model's, so they keep "ab" here, while the calculator shows each model's fixed price
+    entries = [(k, tr) for k in snap["top"].get("phone", []) for tr in (("p", "o") if snap["rep"][k]["tiers"] else ("",))][:6]
+    for i, (k, tr) in enumerate(entries):
+        p = min_price(snap, "phone", k, tr or None)
         rep = snap["rep"][k]
+        name = repair_name(snap, k, "phone", lang) + (" " + T.get(f"tier_{tr}_n", "") if tr else "")
         rail.append({
             # no photo (the diagnosis since 6 Dec 2026): an icon tile in the phone colour, never another repair's photo
-            "key": k, "img": repair_photo(snap, "phone", "Apple", k) or rep["img"], "icon": rep["icon"] or k,
-            "name": repair_name(snap, k, "phone", lang), "fix": rep["fix"] and not rep["from"],
+            "key": f"{k}:{tr}" if tr else k, "img": repair_photo(snap, "phone", "Apple", k) or rep["img"], "icon": rep["icon"] or k,
+            "name": name, "fix": rep["fix"] and not rep["from"],
             "price": fmt_eur(p, lang) if p is not None else "", "delay": f"{(i % 3) * .08:g}",
             "d": f"{.45 + (i % 3) * .12:.2f}", "r": REP_ROT[i % len(REP_ROT)],
         })

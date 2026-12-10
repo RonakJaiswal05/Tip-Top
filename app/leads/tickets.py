@@ -18,7 +18,7 @@ from content.texts import fill, texts
 from core.page import base_context
 from core.routes import page_url
 
-from .models import RepairTicket, normalise_ticket
+from .models import RepairTicket, normalise_ticket, ticket_number
 from .spam import rate_limited
 
 # Steps shown on the status page, in order. "parts" and "closed" only appear when they happened.
@@ -46,6 +46,25 @@ def wa_ticket_link(ticket: RepairTicket) -> str:
     return f"https://wa.me/{ticket.phone_digits}?text={quote(msg)}"
 
 
+def ticket_message(ticket: RepairTicket) -> tuple[str, str]:
+    """(subject, text) of the status message, the same words as the WhatsApp message."""
+    lang = "en" if ticket.language == "en" else "de"
+    T = texts(lang)
+    msg = fill(T.get("wa_ticket") or "{nr}: {s} {u}", nr=ticket.number, d=ticket.device_label, s=status_text(ticket.status, lang),
+               u=settings.SITE_URL + status_url(ticket, lang))
+    subject = fill(T.get("mail_ticket_subj") or "{nr}", nr=ticket.number, s=status_text(ticket.status, lang))
+    return subject, msg
+
+
+def mail_ticket_link(ticket: RepairTicket) -> str:
+    """The status message as an email from the staff member's own mail program (owner, 9 Dec 2026: "Status per E-Mail").
+    A mailto link, so it works before the site can send email itself."""
+    if not ticket.email:
+        return ""
+    subject, msg = ticket_message(ticket)
+    return f"mailto:{quote(ticket.email, safe='@')}?subject={quote(subject)}&body={quote(msg)}"
+
+
 def qr_svg(url: str) -> str:
     import qrcode
     import qrcode.image.svg
@@ -63,6 +82,8 @@ def _timeline(ticket: RepairTicket, lang: str) -> list[dict]:
     for e in ticket.events.all():
         reached.setdefault(e.status, e.at)  # first time each status was set
     steps = list(STEPS)
+    if "prebooked" in reached or ticket.status == "prebooked":  # booked online before coming in (since 10 Dec 2026)
+        steps.insert(0, "prebooked")
     if "parts" in reached or ticket.status == "parts":
         steps.insert(steps.index("in_repair"), "parts")
     if ticket.status == "closed":
@@ -93,7 +114,7 @@ def status_page(request, code: str | None = None):
     lang = translation.get_language()
     if request.GET.get("nr") is not None:  # the form: go to the ticket's own address
         nr = normalise_ticket(request.GET["nr"])
-        return HttpResponseRedirect(f"{page_url('status', lang)}TT-{nr[:3]}-{nr[3:]}/" if nr else page_url("status", lang))
+        return HttpResponseRedirect(f"{page_url('status', lang)}{ticket_number(nr)}/" if nr else page_url("status", lang))
     ctx = base_context(request, "status", alt={lg: page_url("status", lg) + (f"{code}/" if code else "") for lg in ("de", "en")})
     T = ctx["T"]
     ticket, error = None, ""
@@ -107,7 +128,7 @@ def status_page(request, code: str | None = None):
                 ticket = None
             if ticket is None:
                 error = T.get("st_notfound", "")
-            elif f"TT-{nr[:3]}-{nr[3:]}" != code:
+            elif ticket.number != code:
                 return HttpResponseRedirect(status_url(ticket, lang))
     from catalog.services import fmt_eur
     from core.models import SiteSettings

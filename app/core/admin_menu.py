@@ -15,7 +15,7 @@ from django.urls import NoReverseMatch, reverse
 MENU = [
     ("daily", "Tägliche Arbeit", [
         ("leads.repairticket", None), ("leads.request", None), ("leads.purchasecontract", None),
-        ("leads.withdrawal", None),
+        ("leads.invoice", None), ("leads.withdrawal", None),
     ]),
     ("prices", "Preise und Geräte", [
         ("@price_grid", "Preisliste"), ("catalog.devicemodel", None), ("catalog.repairtype", None), ("catalog.buybackprice", None),

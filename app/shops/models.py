@@ -62,6 +62,17 @@ class Shop(models.Model):
             url += f"&query_place_id={self.google_place_id}"
         return url
 
+    @property
+    def route_url(self) -> str:
+        """Google Maps with the route to the shop already set (owner, call of 9 Dec 2026: one tap, straight to the route)."""
+        from urllib.parse import quote
+
+        q = quote(self.maps_query or f"{self.street}, {self.postal_code} {self.city}")
+        url = f"https://www.google.com/maps/dir/?api=1&destination={q}"
+        if self.google_place_id:
+            url += f"&destination_place_id={self.google_place_id}"
+        return url
+
     # ----- opening hours -----
     def intervals_on(self, day: date) -> list[tuple[datetime, datetime]]:
         """Opening intervals on one Berlin date, after special hours and public holidays."""

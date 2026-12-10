@@ -433,7 +433,7 @@ class PurchaseContractAdmin(RoleAdminMixin, admin.ModelAdmin):
 
 
 # ---------- Repair tickets (client, 6 Dec 2026) ----------
-from .models import RepairTicket, TicketEvent  # noqa: E402
+from .models import Invoice, RepairTicket, TicketEvent, TicketNote  # noqa: E402
 
 def _ticket_status(status):
     @admin.action(description=f"Status: {RepairTicket.Status(status).label}")
@@ -454,12 +454,61 @@ class TicketEventInline(admin.TabularInline):
     model = TicketEvent
     extra = 0
     can_delete = False
-    fields = ["at", "status", "user"]
+    classes = ["tt-inline"]
+    fields = ["when", "status", "user"]
     readonly_fields = fields
-    verbose_name_plural = "Statusverlauf (steht mit Datum auf der Statusseite)"
+
+    @admin.display(description="Zeit")
+    def when(self, e):
+        return f"{timezone.localtime(e.at):%d.%m.%Y, %H:%M} Uhr" if e and e.pk else ""
+    verbose_name_plural = "Statusverlauf (mit Datum und Uhrzeit, steht so auch auf der Statusseite)"
 
     def has_add_permission(self, request, obj=None):
         return False
+
+
+class TicketNoteInline(admin.TabularInline):
+    """Several internal notes, each with who wrote it and when (owner, 9 Dec 2026). The empty row at the end is for a
+    new note; only the owner can delete one."""
+    model = TicketNote
+    extra = 1
+    classes = ["tt-inline"]
+    fields = ["text", "author", "when"]
+    readonly_fields = ["author", "when"]
+
+    @admin.display(description="Zeit")
+    def when(self, n):
+        return f"{timezone.localtime(n.created_at):%d.%m.%Y, %H:%M} Uhr" if n and n.pk else "wird beim Speichern eingetragen"
+    verbose_name = "Notiz"
+    verbose_name_plural = "Interne Notizen (sieht nur das Team, nie der Kunde)"
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "text":
+            field.widget.attrs.update(rows=2, placeholder="Neue Notiz, z. B. „Kunde zahlt bar“ oder „Display bestellt“")
+            field.required = False
+        return field
+
+    def has_delete_permission(self, request, obj=None):
+        return user_in(request.user, "Owner")
+
+
+class TicketStatusFilter(admin.SimpleListFilter):
+    """Status as chips above the list (template admin/leads/repairticket/change_list.html); "Offen" is every order not
+    yet collected or closed."""
+    title = "Status"
+    parameter_name = "status"
+
+    def lookups(self, request, model_admin):
+        return [("offen", "Offen")] + list(RepairTicket.Status.choices)
+
+    def queryset(self, request, qs):
+        v = self.value()
+        if v == "offen":
+            return qs.exclude(status__in=RepairTicket.DONE)
+        if v in RepairTicket.Status.values:
+            return qs.filter(status=v)
+        return qs
 
 
 @admin.register(RepairTicket)
@@ -468,7 +517,7 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
     # phone in one cell); one shop and one person, so no shop or technician filter; bulk actions below the list
     list_display = ["order_col", "status_col", "device_col", "customer_col", "wa_col", "created_col"]
     list_display_links = ["order_col", "device_col"]
-    list_filter = ["status", ("created_at", admin.DateFieldListFilter)]
+    list_filter = [TicketStatusFilter, ("created_at", admin.DateFieldListFilter)]
     search_fields = ["code", "name", "phone", "email", "device", "device_model__name", "repair"]
     search_help_text = "Auftragsnummer (wie auf dem Abholschein), Name oder Telefonnummer"
     show_facets = admin.ShowFacets.NEVER
@@ -478,13 +527,15 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
     actions = [_ticket_status(s) for s in RepairTicket.Status.values]
     autocomplete_fields = ["device_model"]
     raw_id_fields = ["request"]
-    readonly_fields = ["number_col", "links", "created_by", "status_changed_at", "updated_at"]
-    inlines = [TicketEventInline]
+    readonly_fields = ["number_col", "links", "online_col", "invoices_col", "created_by", "status_changed_at", "updated_at"]
+    inlines = [TicketNoteInline, TicketEventInline]
     fieldsets = [
         (None, {"fields": [("number_col", "status"), "links", "public_note"]}),
+        ("Online angemeldet", {"fields": ["online_col"]}),
         ("Gerät und Reparatur", {"fields": [("device_model", "device"), "repair", "price"]}),
-        ("Kunde", {"fields": [("name", "phone", "email"), "language"]}),
-        ("Intern", {"fields": ["assignee", "notes"]}),
+        ("Kunde", {"fields": [("name", "phone", "email"), "address", "language"]}),
+        ("Rechnung", {"fields": ["invoices_col"]}),
+        ("Techniker", {"fields": ["assignee"]}),
         ("Weitere Angaben", {"classes": ["collapse"], "fields": ["request", ("created_at", "created_by"), ("status_changed_at", "updated_at")]}),
     ]
     role_perms = {"view": ["Owner", "Manager", "Front desk", "Technician"], "change": ["Owner", "Manager", "Front desk", "Technician"],
@@ -497,6 +548,52 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("device_model__brand", "assignee")
 
+    def get_fieldsets(self, request, obj=None):
+        fs = super().get_fieldsets(request, obj)
+        drop = set()
+        if not (obj and obj.source == RepairTicket.Source.ONLINE):
+            drop.add("Online angemeldet")
+        if not obj:
+            drop.add("Rechnung")
+        return [f for f in fs if f[0] not in drop]
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        # one order at a time: no "save and add another" (after saving a new order its page opens, with the receipt)
+        return super().changeform_view(request, object_id, form_url, dict(extra_context or {}, show_save_and_add_another=False))
+
+    def changelist_view(self, request, extra_context=None):
+        from django.db.models import Count
+
+        counts = dict(RepairTicket.objects.values_list("status").annotate(n=Count("id")))
+        cur = request.GET.get("status", "")
+        chips = [("", "Alle", sum(counts.values())),
+                 ("offen", "Offen", sum(n for k, n in counts.items() if k not in RepairTicket.DONE))]
+        chips += [(k, label, counts.get(k, 0)) for k, label in RepairTicket.Status.choices]
+        extra = {"tt_chips": [{"v": v, "label": label, "n": n, "on": v == cur,
+                               "url": "?" + (f"status={v}" if v else "")} for v, label, n in chips]}
+        return super().changelist_view(request, dict(extra_context or {}, **extra))
+
+    def response_add(self, request, obj, post_url_continue=None):
+        if "_save" in request.POST:  # straight to the order page: print the receipt, send the WhatsApp message
+            from django.http import HttpResponseRedirect
+
+            messages.success(request, f"Auftrag {obj.number} angelegt. Jetzt Abholschein drucken und Gerät-Aufkleber aufkleben.")
+            return HttpResponseRedirect(reverse("admin:leads_repairticket_change", args=[obj.pk]))
+        return super().response_add(request, obj, post_url_continue)
+
+    def save_formset(self, request, form, formset, change):
+        if formset.model is TicketNote:
+            for n in formset.save(commit=False):
+                if not n.text.strip():
+                    continue  # an empty row is not a note
+                if not n.pk:
+                    n.author = request.user
+                n.save()
+            for n in formset.deleted_objects:
+                n.delete()
+            return
+        super().save_formset(request, form, formset, change)
+
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         field = super().formfield_for_dbfield(db_field, request, **kwargs)
         # no pencil, plus, red X or eye next to the device and the technician: from inside an order they would edit or
@@ -504,11 +601,17 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
         w = getattr(field, "widget", None)
         if db_field.name in ("device_model", "assignee") and hasattr(w, "can_add_related"):
             w.can_add_related = w.can_change_related = w.can_delete_related = w.can_view_related = False
+        if db_field.name == "address":
+            w.attrs.update(rows=3, cols=60)
         return field
 
     def get_search_results(self, request, queryset, search_term):
-        """The number as printed on the receipt ("TT-NWA-4Q3", "tt nwa4q3") finds the order too; the code is stored without dashes."""
+        """The number as printed on the receipt ("482913", "482 913", older "TT-NWA-4Q3") finds the order too; the code is
+        stored without spaces or dashes."""
         qs, dup = super().get_search_results(request, queryset, search_term)
+        digits = re.sub(r"[\s-]", "", search_term or "")
+        if digits.isdigit() and len(digits) == 6:
+            qs = qs | queryset.filter(code=digits)
         m = re.fullmatch(r"\s*(?:tt)?[-\s]*([a-z0-9]{3})[-\s]*([a-z0-9]{3})\s*", search_term or "", re.I)
         if m:
             qs = qs | queryset.filter(code=(m.group(1) + m.group(2)).upper())
@@ -531,6 +634,8 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
         return data
 
     def save_model(self, request, obj, form, change):
+        if "_arrived" in request.POST and obj.status == RepairTicket.Status.PREBOOKED:
+            obj.status = RepairTicket.Status.RECEIVED  # "Kunde ist da": the device is handed in now
         if not change:
             obj.created_by = request.user
         if not obj.shop_id:  # one shop: no field for it on the form
@@ -585,26 +690,90 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
     def links(self, t):
         from django.conf import settings
 
-        from .tickets import status_url, wa_ticket_link
+        from .tickets import mail_ticket_link, status_url, wa_ticket_link
 
         if not t.pk:
-            return "Nach dem Speichern: Abholschein drucken, Statusseite und WhatsApp-Nachricht mit der Auftragsnummer."
-        parts = [format_html('<a class="button" href="{}" target="_blank">Abholschein drucken</a>',
-                             reverse("admin:leads_repairticket_slip", args=[t.pk])),
-                 format_html('<a class="button" href="{}" target="_blank" rel="noopener">Statusseite öffnen</a>',
-                             settings.SITE_URL + status_url(t))]
+            return "Nach dem Speichern: Abholschein und Gerät-Aufkleber drucken, Status per WhatsApp oder E-Mail senden."
+        parts = []
+        if t.status == RepairTicket.Status.PREBOOKED:
+            parts.append(mark_safe('<button type="submit" name="_arrived" value="1" class="button tt-arrived" '
+                                   'title="Setzt den Status auf „Angenommen“ und speichert">Kunde ist da: Gerät annehmen</button>'))
+        parts += [format_html('<a class="button" href="{}" target="_blank">Abholschein drucken</a>',
+                              reverse("admin:leads_repairticket_slip", args=[t.pk])),
+                  format_html('<a class="button" href="{}" target="_blank">Gerät-Aufkleber drucken</a>',
+                              reverse("admin:leads_repairticket_sticker", args=[t.pk])),
+                  format_html('<a class="button" href="{}" target="_blank" rel="noopener">Statusseite öffnen</a>',
+                              settings.SITE_URL + status_url(t))]
         wa = wa_ticket_link(t)
         if wa:
             parts.append(format_html('<a class="button tt-wa-btn" href="{}" target="_blank" rel="noopener" '
                                      'title="Öffnet WhatsApp mit Auftragsnummer, Status und Link zur Statusseite">WhatsApp: Status senden</a>', wa))
-        return format_html(" ".join(["{}"] * len(parts)), *parts)
+        mail = mail_ticket_link(t)
+        if mail:
+            parts.append(format_html('<a class="button" href="{}" title="Öffnet Ihr E-Mail-Programm mit demselben Text wie die '
+                                     'WhatsApp-Nachricht">E-Mail: Status senden</a>', mail))
+        hint = "" if t.phone or t.email else format_html('<p class="help">Für WhatsApp oder E-Mail bitte Telefonnummer oder E-Mail eintragen.</p>')
+        return format_html(" ".join(["{}"] * len(parts)) + "{}", *parts, hint)
+
+    @admin.display(description="Anmeldung")
+    def online_col(self, t):
+        if not t.pk or t.source != RepairTicket.Source.ONLINE:
+            return "–"
+        rows = [("Kommt vorbei", t.arrival_label() or "–"),
+                ("Angemeldet am", f"{timezone.localtime(t.created_at):%d.%m.%Y, %H:%M} Uhr")]
+        if t.customer_note:
+            rows.append(("Nachricht vom Kunden", t.customer_note))
+        if t.confirmed_at:
+            rows.append(("Gerät abgegeben", f"{timezone.localtime(t.confirmed_at):%d.%m.%Y, %H:%M} Uhr"))
+        else:
+            rows.append(("Hinweis", "Kommt der Kunde nicht, wird die Anmeldung 48 Stunden nach dem Anmelden automatisch gelöscht."))
+        return format_html("<dl class=\"tt-dl\">{}</dl>", format_html("".join(["<dt>{}</dt><dd>{}</dd>"] * len(rows)),
+                                                                   *[x for r in rows for x in r]))
+
+    @admin.display(description="Rechnungen")
+    def invoices_col(self, t):
+        if not t.pk:
+            return "–"
+        items = [format_html('<li><a href="{}" target="_blank">{}</a> · {} · {} €{}</li>',
+                             reverse("admin:leads_invoice_pdf", args=[i.pk]), i.number,
+                             f"{timezone.localtime(i.issued_at):%d.%m.%Y}", f"{i.total:.2f}".replace(".", ","),
+                             " (storniert)" if hasattr(i, "cancelled_by") else "")
+                 for i in t.invoices.all().order_by("issued_at")]
+        btn = format_html('<a class="button" href="{}">Rechnung erstellen (PDF)</a>', reverse("admin:leads_repairticket_invoice", args=[t.pk]))
+        return format_html("{}{}", format_html("<ul class=\"tt-inv\">{}</ul>", mark_safe("".join(items))) if items else "", btn)
 
     def get_urls(self):
         from django.urls import path
 
-        return [path("<int:pk>/abholschein/", self.admin_site.admin_view(self.slip), name="leads_repairticket_slip")] + super().get_urls()
+        from . import invoices
 
-    def slip(self, request, pk):
+        return [path("<int:pk>/abholschein/", self.admin_site.admin_view(self.slip), name="leads_repairticket_slip"),
+                path("<int:pk>/aufkleber/", self.admin_site.admin_view(self.sticker), name="leads_repairticket_sticker"),
+                path("<int:pk>/rechnung/", self.admin_site.admin_view(invoices.create_view), name="leads_repairticket_invoice"),
+                path("<int:pk>/angekommen/", self.admin_site.admin_view(self.arrived), name="leads_repairticket_arrived"),
+                ] + super().get_urls()
+
+    def arrived(self, request, pk):
+        """"Kunde ist da" from the start page: the online booking becomes a normal order (status Angenommen)."""
+        from django.http import Http404, HttpResponseNotAllowed, HttpResponseRedirect
+
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        t = RepairTicket.objects.filter(pk=pk).first()
+        if t is None or not self.has_change_permission(request, t):
+            raise Http404
+        if t.status == RepairTicket.Status.PREBOOKED:
+            t.status = RepairTicket.Status.RECEIVED
+            t._changed_by = request.user
+            t.save()
+            messages.success(request, f"Auftrag {t.number}: Gerät angenommen. Jetzt Abholschein drucken.")
+        return HttpResponseRedirect(reverse("admin:leads_repairticket_change", args=[t.pk]))
+
+    def sticker(self, request, pk):
+        """Sticker for the device with the same number (owner, 9 Dec 2026), 62 x 29 mm."""
+        return self.slip(request, pk, mode="sticker")
+
+    def slip(self, request, pk, mode="slip"):
         """Printable receipt for the customer: ticket number, device, repair, date and a QR code to the status page."""
         from django.conf import settings
         from django.http import Http404
@@ -625,5 +794,75 @@ class RepairTicketAdmin(RoleAdminMixin, admin.ModelAdmin):
         S = SiteSettings.load()
         return render(request, "admin/leads/ticket_slip.html", {
             "t": t, "lang": lang, "url": url, "page": page, "qr": mark_safe(qr_svg(url)), "status": status_text(t.status, lang), "S": S,
-            "shop": t.shop, "created": timezone.localtime(t.created_at),
+            "shop": t.shop, "created": timezone.localtime(t.created_at), "mode": mode,
+            "fmt": "a6" if request.GET.get("format") == "a6" else "62",
+            "slip_url": reverse("admin:leads_repairticket_slip", args=[t.pk]),
+            "sticker_url": reverse("admin:leads_repairticket_sticker", args=[t.pk]),
         })
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(RoleAdminMixin, admin.ModelAdmin):
+    """Invoices (owner, 9 Dec 2026). Made from the order page; never edited or deleted, a mistake is cancelled."""
+    list_display = ["number", "issued_col", "customer_name", "total_col", "ticket_col", "pdf_col"]
+    list_display_links = ["number"]
+    search_fields = ["number", "customer_name", "ticket__code"]
+    list_filter = [("issued_at", admin.DateFieldListFilter)]
+    show_facets = admin.ShowFacets.NEVER
+    actions = ["cancel_invoices"]
+    readonly_fields = ["number", "issued_at", "service_date", "customer_name", "customer_address", "lines_col", "vat_rate",
+                       "small_business", "total", "payment", "ticket", "cancels", "created_by", "pdf_col"]
+    fields = readonly_fields
+    role_perms = {"view": ["Owner", "Manager", "Front desk"], "change": ["Owner", "Manager", "Front desk"],
+                  "add": [], "delete": []}
+
+    def has_add_permission(self, request):
+        return False  # from the order page: "Rechnung erstellen"
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_urls(self):
+        from django.urls import path
+
+        from . import invoices
+
+        return [path("<int:pk>/pdf/", self.admin_site.admin_view(invoices.pdf_view), name="leads_invoice_pdf")] + super().get_urls()
+
+    @admin.display(description="Datum", ordering="issued_at")
+    def issued_col(self, i):
+        return f"{timezone.localtime(i.issued_at):%d.%m.%Y}"
+
+    @admin.display(description="Betrag", ordering="total")
+    def total_col(self, i):
+        return f"{i.total:.2f} €".replace(".", ",") + (" (Storno)" if i.is_cancellation else "")
+
+    @admin.display(description="Auftrag")
+    def ticket_col(self, i):
+        if not i.ticket_id:
+            return "–"
+        return format_html('<a href="{}">{}</a>', reverse("admin:leads_repairticket_change", args=[i.ticket_id]), i.ticket.number)
+
+    @admin.display(description="PDF")
+    def pdf_col(self, i):
+        return format_html('<a href="{}" target="_blank">PDF öffnen</a>', reverse("admin:leads_invoice_pdf", args=[i.pk]))
+
+    @admin.display(description="Positionen")
+    def lines_col(self, i):
+        return format_html("<br>".join(["{} · {} €"] * len(i.lines)), *[x for ln in i.lines for x in (ln["text"], ln["amount"])])
+
+    @admin.action(description="Stornieren (erstellt eine Stornorechnung)")
+    def cancel_invoices(self, request, queryset):
+        from . import invoices
+
+        if not user_in(request.user, "Owner", "Manager"):
+            messages.error(request, "Stornieren dürfen nur Inhaber und Manager.")
+            return
+        done = []
+        for inv in queryset:
+            try:
+                done.append(invoices.cancel(inv, request.user).number)
+            except ValueError:
+                messages.warning(request, f"{inv.number} ist schon storniert oder selbst eine Stornorechnung.")
+        if done:
+            messages.success(request, f"Stornorechnung erstellt: {', '.join(done)}. Danach bei Bedarf eine neue Rechnung aus dem Auftrag erstellen.")

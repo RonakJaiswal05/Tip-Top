@@ -22,6 +22,18 @@ class SiteSettings(models.Model):
         "Inhaber", max_length=120, default="Mostafa Khodr", help_text="Vor- und Nachname, wie im Impressum (Einzelunternehmer).",
     )
     vat_id = models.CharField("USt-IdNr.", max_length=20, blank=True, default="DE357158413")
+    # Invoices from the order page (owner, 9 Dec 2026). 19 % until the client or his tax advisor says otherwise; a
+    # Kleinunternehmer (§ 19 UStG) shows no VAT at all.
+    vat_rate = models.DecimalField("MwSt.-Satz für Rechnungen (%)", max_digits=4, decimal_places=2, default=19,
+                                   help_text="Normalerweise 19. Bitte mit Ihrem Steuerberater abstimmen.")
+    small_business = models.BooleanField(
+        "Kleinunternehmer (§ 19 UStG)", default=False,
+        help_text="Nur anhaken, wenn Sie Kleinunternehmer sind: Rechnungen zeigen dann keine Mehrwertsteuer.",
+    )
+    invoice_note = models.TextField(
+        "Hinweis unter Rechnungen", blank=True,
+        help_text="Zum Beispiel Bankverbindung oder „Vielen Dank für Ihren Auftrag“. Erscheint unten auf jeder Rechnung.",
+    )
     instagram_url = models.URLField("Instagram", blank=True, default="https://www.instagram.com/tiptopservice24/")
     b2b_url = models.CharField(
         "Link „Geschäftskunden“", max_length=200, blank=True,

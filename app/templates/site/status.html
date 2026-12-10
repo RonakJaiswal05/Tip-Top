@@ -9,7 +9,7 @@
     <form class="form-card tk-form" method="get" action="{{ urls.status }}" role="search" aria-label="{{ T.st_title }}">
       <label class="lab-l" for="tkNr">{{ T.st_label }}</label>
       <div class="tk-row">
-        <input class="inp" id="tkNr" name="nr" value="{{ code }}" placeholder="{{ T.st_ph }}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required{% if error %} aria-invalid="true" aria-describedby="tkErr"{% endif %}>
+        <input class="inp" id="tkNr" name="nr" value="{{ code }}" placeholder="{{ T.st_ph }}" autocomplete="off" inputmode="numeric" autocapitalize="characters" spellcheck="false" maxlength="20" required{% if error %} aria-invalid="true" aria-describedby="tkErr"{% endif %}>
         <button class="btn" type="submit">{{ T.st_btn }}</button>
       </div>
       {% if error %}<p class="err" id="tkErr" role="alert">{{ error }}</p>{% endif %}

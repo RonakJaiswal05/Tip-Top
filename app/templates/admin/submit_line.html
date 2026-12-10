@@ -1,0 +1,20 @@
+{% load i18n admin_urls %}{% comment %}
+Save buttons in plain words (owner, call of 9 Dec 2026: "Sichern und neu hinzufügen", "Sichern und weiter bearbeiten" were
+unclear). Same names and behaviour as Django's buttons, only the labels and a hint on each.
+{% endcomment %}
+<div class="submit-row">
+{% block submit-row %}
+{% if show_save %}<input type="submit" value="Speichern" class="default" name="_save" title="Speichert und geht zurück zur Liste{% if opts.model_name == 'repairticket' and add %} (neuer Auftrag: zur Auftragsseite mit Abholschein){% endif %}">{% endif %}
+{% if show_save_as_new %}<input type="submit" value="Als Kopie speichern" name="_saveasnew" title="Legt einen neuen Eintrag mit diesen Angaben an, der alte bleibt">{% endif %}
+{% if show_save_and_add_another %}<input type="submit" value="Speichern und nächsten anlegen" name="_addanother" title="Speichert und öffnet gleich ein leeres Formular für den nächsten Eintrag">{% endif %}
+{% if show_save_and_continue %}<input type="submit" value="{% if can_change %}Speichern und hier bleiben{% else %}Speichern und ansehen{% endif %}" name="_continue" title="Speichert, diese Seite bleibt offen">{% endif %}
+{% if show_close %}
+    {% url opts|admin_urlname:'changelist' as changelist_url %}
+    <a href="{% add_preserved_filters changelist_url %}" class="closelink">Schließen</a>
+{% endif %}
+{% if show_delete_link and original %}
+    {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
+    <a href="{% add_preserved_filters delete_url %}" class="deletelink">Löschen</a>
+{% endif %}
+{% endblock %}
+</div>

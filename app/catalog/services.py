@@ -111,10 +111,14 @@ def build() -> dict:
 # every other phone, own sets for tablets, laptops and consoles. A photo shows once its media asset exists and is
 # published (Inhalte > Medien, same key); until then the card is a tile in the device colour.
 REPAIR_PHOTO_KEYS = {
+    # Call of 9 Dec 2026: each repair shows its own photo or an icon tile, never another repair's photo; Samsung-style
+    # pictures only on Samsung phones ("samsung-*", brand sets below), other Android phones get only the pictures that
+    # show no brand (the front with a broken screen, the charging port, an opened board).
     "phone_apple": {"display": "rep-display", "battery": "rep-battery", "port": "rep-port", "back": "rep-back",
-                    "camera": "rep-camera", "water": "rep-water", "diagnosis": "rep-diagnosis"},
-    "phone": {"display": "and-display", "battery": "and-battery", "port": "and-port", "back": "and-back",
-              "camera": "and-camera", "water": "and-water", "diagnosis": "and-diagnosis"},
+                    "camera": "rep-camera", "camglass": "rep-camglass", "frontcam": "rep-frontcam",
+                    "faceid": "rep-faceid", "speaker": "rep-speaker", "water": "rep-water", "mainboard": "rep-mainboard",
+                    "diagnosis": "rep-diagnosis"},
+    "phone": {"display": "and-display", "port": "and-port", "mainboard": "and-mainboard", "diagnosis": "and-diagnosis"},
     "tablet": {"display": "tab-display", "battery": "tab-battery", "port": "tab-port", "back": "tab-back",
                "camera": "tab-camera", "water": "tab-water", "diagnosis": "tab-diagnosis"},
     "laptop": {"display": "lap-display", "battery": "lap-battery", "keyboard": "lap-keyboard", "port": "lap-port",
@@ -322,13 +326,15 @@ def repair_name(snap: dict, key: str, cat: str, lang: str) -> str:
     return (r["n"].get(cat) or r)[lang]
 
 
-def min_price(snap: dict, cat: str, key: str):
+def min_price(snap: dict, cat: str, key: str, tier: str | None = None):
+    """Lowest price of a repair across the category's models; with tier, only models that offer that part."""
     best = None
     for m in snap["models"]:
         if m["cat"] != cat or key not in services_for(snap, m):
             continue
         if snap["rep"][key]["tiers"]:
-            vals = [x for x in (price(snap, m, key, t) for t in tiers_of(snap, m, key)) if x is not None]
+            ts = [t for t in tiers_of(snap, m, key) if tier is None or t == tier]
+            vals = [x for x in (price(snap, m, key, t) for t in ts) if x is not None]
             v = min(vals) if vals else None
         else:
             v = price(snap, m, key)

@@ -26,7 +26,7 @@ from .models import Request, Withdrawal
 
 log = logging.getLogger(__name__)
 
-ACTIONABLE = {"callback", "form", "withdrawal", "offer"}
+ACTIONABLE = {"callback", "form", "withdrawal", "offer", "visit"}
 BEACONS = {"whatsapp", "sale"}
 METHODS = ["moabit", "mailin"]  # walk in at Beusselstraße 18, or send it in (no second shop, no pickup since 17 Nov 2026)
 VIAS = {"whatsapp", "phone"}
@@ -128,7 +128,7 @@ def submit(request):
     if model_id:
         fields["device_model"] = DeviceModel.objects.filter(pk=model_id if str(model_id).isdigit() else 0).first()
 
-    if kind in ("callback", "form", "offer"):
+    if kind in ("callback", "form", "offer", "visit"):
         name, phone = _clip(data.get("name"), 120), _clip(data.get("phone"), 40)
         if not name:
             return _answer(is_json, 400, back, error="name", field="name")
@@ -197,6 +197,9 @@ def submit(request):
         return JsonResponse({"ok": True, "id": req.pk, "received_at": received.isoformat(), "mail_ok": mail_ok,
                              "withdrawal": {"reference": ref, "device": device, "message": message}})
 
+    if kind == "visit":
+        return _visit(data, fields, lang, is_json, back)
+
     req = Request.objects.create(**fields)
     if kind in ACTIONABLE:
         from .tasks import after_new_request
@@ -205,3 +208,53 @@ def submit(request):
     if not is_json:
         return HttpResponseRedirect(f"{back or page_url('request', lang)}?sent=1")
     return JsonResponse({"ok": True, "id": req.pk})
+
+
+def _arrival(raw):
+    """'now' or '2026-12-10T15:00' (Berlin time) -> an aware datetime, or None when it makes no sense."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    now = timezone.now()
+    if raw in (None, "", "now"):
+        return now
+    try:
+        at = datetime.fromisoformat(str(raw)[:16]).replace(tzinfo=ZoneInfo("Europe/Berlin"))
+    except ValueError:
+        return None
+    return at if now - timedelta(hours=1) <= at <= now + timedelta(days=8) else None
+
+
+def _visit(data, fields, lang, is_json, back):
+    """Walk-in booking from the price calculator (owner, call of 9 Dec 2026): the customer says when they come, gets an
+    order number at once, and the order appears in the admin as "Online angemeldet". At the counter "Kunde ist da"
+    turns it into a normal order; nobody confirms it within 48 hours, it is deleted (core.tasks.purge_prebookings)."""
+    from shops.models import Shop
+
+    from .models import RepairTicket
+
+    email = _clip(data.get("email"), 254)
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            return _answer(is_json, 400, back, error="email", field="email")
+    at = _arrival(data.get("arrival"))
+    if at is None:
+        return _answer(is_json, 400, back, error="arrival", field="arrival")
+    dm = fields.get("device_model")
+    repairs = _repairs(data.get("repairs"))
+    amount = _amount(data.get("total_amount"))
+    exact = amount is not None and repairs and all(r["price"] is not None and not r["from"] for r in repairs)
+    t = RepairTicket.objects.create(
+        status=RepairTicket.Status.PREBOOKED, source=RepairTicket.Source.ONLINE, name=fields["name"], phone=fields["phone"],
+        email=email, language=lang, device_model=dm, device="" if dm else fields["device"],
+        repair=_clip(data.get("repairs_text"), 400) or "Wird im Laden besprochen",
+        price=amount if exact else None, arrival_at=at, customer_note=_text(data.get("notes"), 1000),
+        shop=Shop.objects.filter(active=True).order_by("order").first(),
+    )
+    log.info("walk-in booking %s", t.number)
+    url = f"{page_url('status', lang)}{t.number}/"
+    if not is_json:
+        return HttpResponseRedirect(url)
+    return JsonResponse({"ok": True, "nr": t.number, "status_url": url})

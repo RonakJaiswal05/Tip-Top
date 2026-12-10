@@ -29,6 +29,25 @@ actions; the day's figures (A2) below. The menu is on the left as on every other
 
   {% if unsent_confirmations %}<p class="tt-alert"><b>{{ unsent_confirmations }} Widerrufsbestätigung{{ unsent_confirmations|pluralize:",en" }} noch nicht gesendet.</b> Der Kunde muss sie sofort per E-Mail bekommen. <a href="{% url 'admin:leads_withdrawal_changelist' %}">Widerrufe prüfen</a></p>{% endif %}
 
+  {% if can.tickets and prebooked %}<section class="tt-sec tt-pre" aria-labelledby="tt-pre-h">
+    <div class="tt-head">
+      <h2 id="tt-pre-h">Online angemeldet, kommen vorbei <span class="tt-n has">{{ prebooked|length }}</span></h2>
+      <a href="{% url 'admin:leads_repairticket_changelist' %}?status=prebooked">Alle Anmeldungen</a>
+    </div>
+    <ul class="tt-prelist">
+      {% for x in prebooked %}<li>
+        <a class="tt-ticket" href="{% url 'admin:leads_repairticket_change' x.t.pk %}">
+          <span class="tt-no">{{ x.t.number }}</span>
+          <b>{{ x.t.device_label|default:"Gerät ohne Namen" }}</b>
+          {% if x.t.repair %}<span class="tt-rep">{{ x.t.repair }}</span>{% endif %}
+          <span class="tt-meta">{{ x.t.name }} · kommt {{ x.when|default:"bald" }}</span>
+        </a>
+        {% if can.ticket_add %}<form method="post" action="{% url 'admin:leads_repairticket_arrived' x.t.pk %}">{% csrf_token %}<button type="submit" class="tt-btn tt-primary">Kunde ist da</button></form>{% endif %}
+      </li>{% endfor %}
+    </ul>
+    <p class="tt-quiet">Kommt jemand nicht, wird die Anmeldung nach 48 Stunden automatisch gelöscht.</p>
+  </section>{% endif %}
+
   {% if can.tickets %}<section class="tt-sec" aria-labelledby="tt-board-h">
     <div class="tt-head">
       <h2 id="tt-board-h">Geräte im Laden <span class="tt-n">{{ board_total }}</span></h2>

@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/tiptop/admin.css' %}">{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Start</a> › <a href="{% url 'admin:leads_repairticket_changelist' %}">Reparaturaufträge</a> › <a href="{% url 'admin:leads_repairticket_change' t.pk %}">{{ t.number }}</a> › Rechnung</div>{% endblock %}
+{% block content %}
+<div class="tt-invoice">
+  <p class="tt-lead">Die Rechnung bekommt automatisch die nächste Rechnungsnummer und wird als PDF gespeichert. Beträge mit Mehrwertsteuer eintragen, so wie der Kunde bezahlt{% if S.small_business %} (Kleinunternehmer: ohne Mehrwertsteuer){% else %}; die Rechnung weist {{ S.vat_rate|floatformat:"-2" }} % Mehrwertsteuer aus{% endif %}. Eine erstellte Rechnung kann nicht mehr geändert werden, nur storniert.</p>
+  {% if errors %}<ul class="errorlist">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post">{% csrf_token %}
+    <fieldset class="module aligned">
+      <h2>Kunde</h2>
+      <div class="form-row"><label class="required" for="customer_name">Name</label><input type="text" id="customer_name" name="customer_name" value="{{ form.customer_name }}" maxlength="160" class="vTextField" required autocomplete="off"></div>
+      <div class="form-row"><label for="customer_address">Adresse</label><textarea id="customer_address" name="customer_address" rows="3" class="vLargeTextField" placeholder="Straße und Hausnummer&#10;PLZ Ort">{{ form.customer_address }}</textarea><div class="help">Pflicht ab 250 € Gesamtbetrag.</div></div>
+    </fieldset>
+    <fieldset class="module aligned">
+      <h2>Leistung</h2>
+      <div class="form-row"><label class="required" for="service_date">Leistungsdatum</label><input type="date" id="service_date" name="service_date" value="{{ form.service_date }}" required><div class="help">Der Tag, an dem repariert wurde.</div></div>
+      <table class="tt-lines">
+        <thead><tr><th scope="col">Pos.</th><th scope="col">Beschreibung</th><th scope="col">Betrag in € (mit MwSt.)</th></tr></thead>
+        <tbody>{% for ln in form.lines %}<tr>
+          <td>{{ forloop.counter }}</td>
+          <td><input type="text" name="text{{ forloop.counter0 }}" value="{{ ln.text }}" maxlength="300" aria-label="Beschreibung Position {{ forloop.counter }}"{% if forloop.first %} placeholder="z. B. iPhone 13: Display (Original-Teil)"{% endif %}></td>
+          <td><input type="text" inputmode="decimal" name="amount{{ forloop.counter0 }}" value="{{ ln.amount }}" maxlength="12" aria-label="Betrag Position {{ forloop.counter }}"{% if forloop.first %} placeholder="139,00"{% endif %}></td>
+        </tr>{% endfor %}</tbody>
+      </table>
+      <div class="form-row"><label for="payment">Bezahlt mit</label><select id="payment" name="payment">{% for v, l in payments %}<option value="{{ v }}"{% if form.payment == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    </fieldset>
+    <div class="submit-row"><input type="submit" class="default" value="Rechnung erstellen (PDF)"><a class="closelink" href="{% url 'admin:leads_repairticket_change' t.pk %}">Abbrechen</a></div>
+  </form>
+  <p class="help">Rechnungssteller: {{ S.business_name }}, Inhaber {{ S.owner_name }}{% if S.vat_id %}, USt-IdNr. {{ S.vat_id }}{% endif %}. Ändern unter Einstellungen.</p>
+</div>
+{% endblock %}

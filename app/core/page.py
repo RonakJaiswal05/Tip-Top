@@ -63,7 +63,7 @@ def shops_data(lang: str) -> list[dict]:
             out.append({
                 "key": s.key, "area": s.area, "short": s.short, "street": s.street, "zip": f"{s.postal_code} {place}",
                 "postal_code": s.postal_code, "city": s.city, "tel": s.phone, "telTxt": s.phone_display, "email": s.email,
-                "maps": s.maps_url, "rating": float(s.rating) if s.rating is not None else None, "count": s.rating_count,
+                "maps": s.maps_url, "route": s.route_url, "rating": float(s.rating) if s.rating is not None else None, "count": s.rating_count,
                 "asof": date_long(s.rating_fetched_at.date(), lang) if s.rating_fetched_at else "",
                 "photo": s.photo.key if s.photo_id else f"shop-{s.key}", "workshop": s.is_workshop, "mailin": s.is_mail_in,
                 "hours": summary([s], lang), "lat": float(s.latitude) if s.latitude is not None else None,
@@ -117,7 +117,7 @@ def base_context(request, key: str = "home", alt: dict | None = None, title: str
         "wa": S.whatsapp_number,
         "urls": {k: page_url(k, lang) for k in PAGES},
         "api": {"catalog": f"/api/catalog.json?v={site_version()}", "request": "/api/requests/", "consent": "/api/consent/"},
-        "shops": [{k: s[k] for k in ("key", "area", "short", "street", "zip", "tel", "telTxt", "maps", "mailin")} for s in shops],
+        "shops": [{k: s[k] for k in ("key", "area", "short", "street", "zip", "tel", "telTxt", "maps", "route", "mailin")} for s in shops],
         "open": open_data(),
         "img": {k: IMGS[k] for k in JS_IMAGES if k in IMGS},
         "consent": {"v": S.consent_version, "cats": consent_cats},
