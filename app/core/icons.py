@@ -37,6 +37,9 @@ IC = {
     'wa': '<path d="M4 20l1.3-3.9A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 2.8 2.2 5 5 5l1.2-1.4-2-1-.8.8a3.5 3.5 0 0 1-1.8-1.8l.8-.8-1-2z"/>',
     'call': '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     'store': '<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M10 20v-5h4v5"/>',
+    # accessories page tile (9 Dec 2026): a USB-C plug with its cable, for products without a photo yet
+    'cable': '<rect x="9.5" y="2.5" width="5" height="3.5" rx="1"/><rect x="7.5" y="6" width="9" height="7.5" rx="2"/>'
+             '<path d="M12 13.5v2.5a4 4 0 0 0 4 4h4.5"/>',
     'search': '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     'x': '<path d="M6 6l12 12M18 6L6 18"/>',
     'left': '<path d="M15 5l-7 7 7 7"/>',

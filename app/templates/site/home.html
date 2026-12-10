@@ -88,7 +88,8 @@
   <section class="wks" id="workshop">
     <div class="wrap">
       <div class="head"><h2 data-rv><span class="rv-line"><span>{{ T.lab_h }}</span></span></h2><p>{{ T.lab_p }}</p></div>
-      <div class="lgrid" id="labTrack">{% for c in lab %}<article class="lcard"><div class="fr wipe">{% ph c.img "notag" sizes="lcard" %}</div><h3>{% if c.repair %}<button type="button" class="lcard-go" data-lab="{{ c.repair }}" aria-haspopup="dialog">{{ c.title }}</button>{% else %}{{ c.title }}{% endif %}</h3><p>{{ c.text }}</p></article>{% endfor %}</div>
+      {# three cards (or six) sit in rows of three on computers, two or four in the prototype's 2-column grid (9 Dec 2026) #}
+      {% with three=lab|length|divisibleby:3 %}<div class="lgrid{% if three %} lg3{% endif %}" id="labTrack">{% for c in lab %}<article class="lcard"><div class="fr wipe">{% if three %}{% ph c.img "notag" sizes="lcard3" %}{% else %}{% ph c.img "notag" sizes="lcard" %}{% endif %}</div><h3>{% if c.repair %}<button type="button" class="lcard-go" data-lab="{{ c.repair }}" aria-haspopup="dialog">{{ c.title }}</button>{% else %}{{ c.title }}{% endif %}</h3><p>{{ c.text }}</p></article>{% endfor %}</div>{% endwith %}
       <p class="lab-note" id="labNote">{{ lab_note_html }}</p>
     </div>
   </section>

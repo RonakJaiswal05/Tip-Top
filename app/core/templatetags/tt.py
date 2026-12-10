@@ -44,6 +44,8 @@ SIZES = {
     "hero": "(max-width:599px) 92vw, (max-width:900px) 40vw, 600px",
     "mp": "(max-width:900px) 92vw, 440px",  # model page photo, at most 440 px wide on computers
     "lcard": "(max-width:599px) 84vw, (max-width:760px) 92vw, 700px",
+    "lcard3": "(max-width:599px) 84vw, (max-width:760px) 92vw, 440px",  # three workshop cards in a row
+    "acc": "(max-width:599px) 46vw, (max-width:900px) 31vw, 320px",  # accessory cards
     "cmp": "(max-width:1400px) 96vw, 1400px",
     "default": "(max-width:700px) 92vw, 640px",
 }

@@ -8,7 +8,7 @@ from core.routes import LEGAL_KEYS, page_url
 
 from .base import SeededTestCase
 
-PAGES = ["home", "request", "models"] + LEGAL_KEYS + ["withdraw"]
+PAGES = ["home", "request", "models", "accessories"] + LEGAL_KEYS + ["withdraw"]
 
 
 class PageTests(SeededTestCase):
@@ -59,7 +59,7 @@ class PageTests(SeededTestCase):
 
     def test_sitemap(self):
         xml = Client().get("/sitemap.xml").content.decode()
-        self.assertEqual(xml.count("<url>"), (3 + len(LEGAL_KEYS)) * 2 + 435 * 2)
+        self.assertEqual(xml.count("<url>"), (4 + len(LEGAL_KEYS)) * 2 + 435 * 2)  # home, request, models, accessories
         self.assertIn('hreflang="x-default"', xml)
 
     def test_robots(self):
